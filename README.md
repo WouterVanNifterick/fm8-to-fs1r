@@ -21,7 +21,8 @@ you play on a MIDI keyboard (`src/midi`).
 3. `src/core` makes several versions of a preset, keeps the one that measures nearest, brings the levels in line, and
    writes the pack. "Quick" on the page skips the choosing.
 
-Each patch lists what the FS1R does differently.
+Each patch lists what the FS1R does differently. The page draws the two next to each other: FM8's matrix and the FS1R's
+algorithm, spectrum, loudness and envelopes (`src/core/view.ts`).
 
 ## What it cannot do
 

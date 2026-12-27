@@ -18,6 +18,9 @@ firmware program, preset or formant sequence of Yamaha's is here.
 **synp, MIT.** `src/converter/synp` is from [synp](https://github.com/WouterVanNifterick/synp), the patch file format, by
 Wouter van Nifterick.
 
+**The front of the FS1R**, `src/ui/fs1r-front.svg`, is drawn by Wouter van Nifterick for MAME's FS1R driver, CC0. What its
+display shows here is drawn by the page.
+
 **Saira**, by Omnibus-Type, and **Doto**, by Oliver Lalan, the typefaces, SIL Open Font License 1.1, from the `@fontsource-variable`
 packages. `src/ui/fsvr-browser.webp` is a picture of FSVR.
 **React**, MIT.

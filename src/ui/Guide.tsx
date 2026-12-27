@@ -30,7 +30,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         </section>
         <section>
           <h3>Play it on a real FS1R</h3>
-          <p>Connect the FS1R's MIDI IN and MIDI OUT to your computer and click <b>Connect FS1R</b>. The page finds the port. With <b>Send on select</b> on, each patch you click goes to the FS1R, and so does what you play on your MIDI keyboard. Program changes from the keyboard are left out, so the patch stays.</p>
+          <p>Connect the FS1R's MIDI IN and MIDI OUT to your computer and click <b>Connect FS1R</b>. The page finds the port. With <b>Send on select</b> on, each patch you select goes to the FS1R, and so does what you play on your MIDI keyboard. Program changes from the keyboard are left out, so the patch stays.</p>
           <p>A sent patch replaces the one you are playing or editing on the FS1R. Nothing stored in its memory changes. To keep the patch, store it on the FS1R.</p>
           <p>This needs Chrome, Edge or Firefox. On Windows, close other programs that use the same MIDI port.</p>
           <p>You can also send them with FSVR. Load a preset there, choose <b>Save &gt; Export to FS1R SysEx</b>, and send that file with a SysEx program such as MIDI-OX or SysEx Librarian.</p>
@@ -48,9 +48,15 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
           <p>An FM8 sound can use any routing between its operators. The FS1R has 88 fixed algorithms of eight operators. If a sound doesn't fit in one, it is spread over up to four parts. The arpeggiator is left out, because the FS1R has none.</p>
         </section>
         <section>
+          <h3>The drawings</h3>
+          <p>Orange is FM8, green is the FS1R. Each operator of FM8 has one colour, also where it ended up in the FS1R's algorithm. Spectrum, loudness and envelopes show one note, a C held for almost two seconds, without effects.</p>
+          <p>The dB figure says how different the two sound on average. Lower is closer.</p>
+          <p>The buttons on the FS1R's front work too. <b>Value</b> goes through the list, <b>Part</b> through the parts, <b>Play</b> plays and <b>Enter</b> sends the patch to your FS1R.</p>
+        </section>
+        <section>
           <h3>Best or Quick</h3>
           <p>Best makes several versions of a preset, plays them next to the FM8 sound and keeps the closest one. That takes about half a minute. Quick makes one version in a few seconds. Fine for a first listen, but further from the original.</p>
-          <p>Presets marked Approximate use something the FS1R can't do the same way. The list says what, and the notes in each converted preset say more.</p>
+          <p>Presets marked Approximate use something the FS1R can't do the same way. Scroll down to What differs to see what.</p>
         </section>
         <section>
           <h3>Files that don't work</h3>

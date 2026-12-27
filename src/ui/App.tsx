@@ -6,21 +6,17 @@ import { CONVERTED_BY, makePacks } from "../core/pack";
 import type { View } from "../core/view";
 
 import { coverOf } from "./cover";
-import { EXAMPLES, type Example } from "./examples";
-import { Matrix } from "./Fm8Panel";
-import { Algorithm } from "./Fs1rPanel";
+import { Details } from "./Details";
+import { EXAMPLES, exampleView } from "./examples";
+import { FrontPanel } from "./FrontPanel";
 import { Guide, SOURCE } from "./Guide";
-import { canShow, nameOf, Results } from "./Results";
-import { Ridges, type RidgeColours } from "./Ridges";
+import { apartOf, canShow, categoryOf, designerOf, nameOf, Results } from "./Results";
 import { doneOf, useConversion, type Item } from "./useConversion";
 import { PlayButton, usePlayer } from "./usePlayer";
 import { useUnit } from "./useUnit";
 import { UnitBar } from "./UnitBar";
 
 const DEFAULT_TITLE = "My FM8 presets";
-const ORANGE: RidgeColours = { near: "#ffb35c", far: "#6b3d1c", ground: "#17191a" };
-const GREEN: RidgeColours = { near: "#9af7be", far: "#1f5a43", ground: "#141a1b" };
-const SEGMENTS = 40;
 
 export function App(): ReactNode {
   const conversion = useConversion();
@@ -76,7 +72,12 @@ export function App(): ReactNode {
     };
   }, [take]);
 
-  const stage = useStage(items, conversion.newest, conversion.view);
+  const busy = items.length > 0;
+  const listed = busy ? items : EXAMPLES;
+  const stage = useStage(listed, conversion.newest, conversion.view);
+  const { item, view } = stage;
+  const steps = useRef<(by: number) => void>(null);
+  const [partPicked, setPart] = useState(0);
   const hardware = useUnit();
   const { state: link, auto, send } = hardware;
   const sends = link === "ready";
@@ -92,7 +93,7 @@ export function App(): ReactNode {
     asked((n) => n + 1);
   }, [show, hurry, sends, auto]);
   useEffect(() => {
-    const item = items.find(({ id }) => id === toSend.current);
+    const item = listed.find(({ id }) => id === toSend.current);
     if (item?.state !== "done") return;
     // Going through the list with the arrow keys, only the one it ends on is sent.
     const timer = setTimeout(() => {
@@ -101,14 +102,13 @@ export function App(): ReactNode {
     }, 150);
     return () => clearTimeout(timer);
   });
-  const sendItem = useCallback((item: Item) => { if (item.state === "done") send(String(item.id), nameOf(item), item.made.fs1); }, [send]);
   const stopped = items.some((item) => item.state === "refused" && item.reason === "stopped");
   const made = items.filter((item) => item.state === "done");
   const failed = items.filter((item) => item.state === "refused" && item.reason !== "stopped").length;
   const download = async (): Promise<void> => {
     setPacking(0);
     try {
-      const packs = await makePacks(made.map((item) => ({ ...item.made, file: item.path })), { title: title.trim() || DEFAULT_TITLE, cover: coverOf(stage.view.spectra.fs1r ?? stage.view.spectra.fm8), progress: setPacking });
+      const packs = await makePacks(made.map((item) => ({ ...item.made, file: item.path })), { title: title.trim() || DEFAULT_TITLE, cover: coverOf(view.spectra.fs1r ?? view.spectra.fm8), progress: setPacking });
       for (const [i, { name, bytes }] of packs.entries()) {
         // A browser takes several downloads in a row only with some time between them.
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
@@ -127,107 +127,98 @@ export function App(): ReactNode {
   };
 
   const percent = Math.floor(100 * share);
-  const busy = items.length > 0;
-  const live = player.heard?.state === "playing" && player.heard.id === stage.id ? player.live : null;
+  const id = String(item.id);
+  const name = nameOf(item);
+  const done = item.state === "done" ? item.made : null;
+  const playing = player.heard?.id === id && player.heard.state === "playing";
+  const parts = view.fs1r?.parts ?? [];
+  const part = parts[partPicked] ? partPicked : Math.max(0, parts.findIndex(Boolean));
+  const own = parts[part] ?? null;
+  const used = parts.flatMap((one, i) => (one ? [i] : []));
+  const waits = item.state === "converting" ? `Converting ${Math.floor(100 * doneOf(item))}%` : item.state === "waiting" ? "Waiting" : item.state === "refused" ? "Stopped" : "";
+  const sendThis = sends && done ? () => send(id, name, done.fs1) : null;
   return (
     <div className={over ? "app over" : "app"}>
       <header className="top">
-        <h1><span>FM8</span> to <span>FS1R</span></h1>
-        <p>by {CONVERTED_BY}</p>
+        <div className="name">
+          <h1><span>FM8</span> to <span>FS1R</span></h1>
+          <p>by {CONVERTED_BY}</p>
+        </div>
+        <div className="lcd" role="status">
+          <b>{over ? "Let go to convert" : !busy ? "Drop FM8 presets here" : running ? `Converting ${percent}%` : failed > 0 ? `${made.length} converted, ${failed} failed` : `${made.length} converted`}</b>
+          <span>{!busy ? "Files, folders or a zip" : running ? `${made.length} of ${items.length} done${secondsLeft === null ? "" : `, ${timeOf(secondsLeft)} left`}` : made.length > 0 ? "Ready to download" : "Nothing to download"}</span>
+          {running && <i role="progressbar" aria-label="Converted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ width: `${100 * share}%` }} />}
+        </div>
+        <button type="button" className="key main" onClick={() => files.current!.click()}>{busy ? "Add files" : "Choose files"}</button>
+        <button type="button" className="key" onClick={() => folder.current!.click()}>Choose folder</button>
+        <fieldset>
+          <legend>Quality</legend>
+          <label title="About half a minute a preset"><input type="radio" name="quality" id="best" checked={!quick} onChange={() => setQuick(false)} /><span>Best</span></label>
+          <label title="A few seconds a preset"><input type="radio" name="quality" id="quick" checked={quick} onChange={() => setQuick(true)} /><span>Quick</span></label>
+        </fieldset>
         <nav>
           <button type="button" className="key" onClick={() => setGuide(true)}>Guide</button>
           <a className="key" href={SOURCE}>Source</a>
         </nav>
+        <input ref={files} type="file" id="files" accept=".nfm8,.zip" multiple hidden onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
+        <input ref={folder} type="file" id="folder" multiple hidden {...{ webkitdirectory: "" }} onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
+        {notice && <p className="notice" role="status">{notice}</p>}
       </header>
 
-      <section className="load" aria-label="Load presets">
-        <div className="lcd">
-          {busy ? (
-            <div role="progressbar" aria-label="Converted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-              <p className="big">{running ? `Converting ${percent}%` : failed > 0 ? `${made.length} converted, ${failed} failed` : `${made.length} converted`}</p>
-              <p>{running ? `${made.length} of ${items.length} done${secondsLeft === null ? "" : `, ${timeOf(secondsLeft)} left`}` : made.length > 0 ? "Ready to download" : "Nothing to download"}</p>
-            </div>
-          ) : (
-            <div>
-              <p className="big">{over ? "Let go to convert" : "Drop FM8 presets here"}</p>
-              <p>Files, folders or a zip. You get a pack for FSVR.</p>
-            </div>
-          )}
-          <div className="segments" aria-hidden="true">{Array.from({ length: SEGMENTS }, (_, i) => <i key={i} className={busy && i < share * SEGMENTS ? "lit" : ""} />)}</div>
-        </div>
-        <div className="controls">
-          <button type="button" className="key main" onClick={() => files.current!.click()}>{busy ? "Add files" : "Choose files"}</button>
-          <button type="button" className="key" onClick={() => folder.current!.click()}>Choose folder</button>
-          <fieldset>
-            <legend>Quality</legend>
-            <label><input type="radio" name="quality" id="best" checked={!quick} onChange={() => setQuick(false)} /><span>Best</span></label>
-            <label><input type="radio" name="quality" id="quick" checked={quick} onChange={() => setQuick(true)} /><span>Quick</span></label>
-          </fieldset>
-          <small>{quick ? "A few seconds a preset" : "About half a minute a preset"}</small>
-          <input ref={files} type="file" id="files" accept=".nfm8,.zip" multiple hidden onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
-          <input ref={folder} type="file" id="folder" multiple hidden {...{ webkitdirectory: "" }} onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
-        </div>
-        {notice && <p className="notice" role="status">{notice}</p>}
-      </section>
-
-      <Stage stage={stage} player={player} live={live} onSend={sends ? (id, name, fs1) => send(id, name, fs1) : null} onStep={(one, id) => { if (sends && auto) send(id, one.name, one.fs1); }} />
-      <UnitBar hardware={hardware} />
-
-      {busy && (
-        <main>
+      <main className="library" aria-label="Presets">
+        <Results items={listed} shown={item.id} onShow={pick} player={player} steps={steps} noun={busy ? "preset" : "example"} />
+        {busy && (
           <form className="pack" onSubmit={(event) => { event.preventDefault(); void download(); }}>
-            <label htmlFor="title">Pack name</label>
-            <input id="title" value={title} placeholder={DEFAULT_TITLE} maxLength={60} onChange={({ target }) => setTitle(target.value)} />
+            <input id="title" aria-label="Pack name" value={title} placeholder={DEFAULT_TITLE} maxLength={60} onChange={({ target }) => setTitle(target.value)} />
             <button className="key main" disabled={made.length === 0 || packing !== null}>
               {packing !== null ? `Packing ${Math.floor(100 * packing)}%` : running ? `Download ${made.length} so far` : "Download .synpack"}
             </button>
             {running ? <button type="button" className="key" onClick={conversion.stop}>Stop</button> : <>{stopped && <button type="button" className="key" onClick={conversion.resume}>Continue</button>}<button type="button" className="key" onClick={() => { conversion.clear(); setTitle(""); setNotice(null); }}>Start over</button></>}
           </form>
-          <Results items={items} shown={stage.item} onShow={pick} player={player} onSend={sends ? sendItem : null} />
-        </main>
-      )}
+        )}
+      </main>
+
+      <div className="patch">
+        <FrontPanel
+          name={name} waits={waits} number={listed.indexOf(item) + 1} part={own} partAt={part}
+          lit={{ play: playing, search: link === "searching", perform: own !== null, effect: (done?.effects ?? []).some(({ place }) => place !== "dropped"), voice: used.length > 1 }}
+          onPlay={done && (() => player.toggle(id, done.fs1, item.info?.category ?? null))}
+          onSearch={link === "none here" || link === "searching" ? null : hardware.connect}
+          onSend={sendThis}
+          onPart={used.length > 1 ? (by) => setPart(used[(used.indexOf(part) + by + used.length) % used.length]!) : null}
+          onValue={(by) => steps.current?.(by)}
+        />
+        <UnitBar hardware={hardware} />
+        <header className="about">
+          <div>
+            <h2>{name}</h2>
+            <p>{[categoryOf(item), designerOf(item)].filter(Boolean).join(", ")}</p>
+          </div>
+          {done ? <p className={`match ${done.grade}`}><b>{done.grade === "close" ? "Close" : "Approximate"}</b>{apartOf(done).toFixed(1)} dB from FM8</p> : <p className="match"><b>{waits}</b></p>}
+          <PlayButton player={player} id={id} name={name} fs1={done?.fs1 ?? null} category={item.info?.category ?? null} text="Play" />
+          {sends && <button type="button" className="key" id="send" disabled={!sendThis} onClick={() => sendThis!()}>Send</button>}
+        </header>
+        <Details name={name} view={view} made={done} part={part} onPart={setPart} live={playing ? player.live : null} />
+      </div>
       <Guide open={guide} onClose={() => setGuide(false)} />
     </div>
   );
 }
 
-interface StageState {
-  /** What the player knows it by. */
-  id: string;
-  /** The item of the list that is on the stage. */
-  item: number | null;
-  name: string;
-  /** Null until it is converted. */
-  fs1: Uint8Array | null;
-  /** What the display says until then. */
-  waits: string;
-  category: string | null;
-  view: View;
-  show(id: number): void;
-  /** Between the examples, before there is anything else. */
-  step: ((by: number) => { one: Example; id: string }) | null;
-}
-
-/** What the two panels show: an example, then the newest conversion, until somebody picks one. */
-function useStage(items: readonly Item[], newest: number | null, load: (item: Item) => Promise<View>): StageState {
-  const [example, setExample] = useState(0);
+/** What is shown of the list, the newest conversion until somebody picks one, and what there is to draw of it. */
+function useStage(items: readonly Item[], newest: number | null, load: (item: Item) => Promise<View>): { item: Item; view: View; show(id: number): void } {
   const [picked, setPicked] = useState<number | null>(null);
-  const [shown, setShown] = useState<{ id: number; key: string; view: View } | null>(null);
+  const [shown, setShown] = useState<{ id: number; key: string; view: View }>({ id: EXAMPLES[0]!.id, key: "", view: exampleView(EXAMPLES[0]!.id) });
   const loading = useRef(false);
   const seen = useRef(new Map<string, View>());
   const [, again] = useState(0);
-  const wanted = items.find(({ id }) => id === (picked ?? newest)) ?? items.find(canShow);
+  const wanted = items.find(({ id }) => id === picked) ?? items.find(({ id }) => id === newest) ?? items.find(canShow);
   useEffect(() => {
-    if (items.length === 0) {
-      setPicked(null);
-      setShown(null);
-      seen.current.clear();
-      return;
-    }
+    if (items === EXAMPLES) seen.current.clear();
     if (!wanted || !canShow(wanted)) return;
     const key = `${wanted.id} ${wanted.state === "done"}`;
-    if (key === shown?.key || loading.current) return;
-    const have = seen.current.get(key);
+    if (key === shown.key || loading.current) return;
+    const have = wanted.id < 0 ? exampleView(wanted.id) : seen.current.get(key);
     if (have) return setShown({ id: wanted.id, key, view: have });
     // One at a time: while many get done, the newest at that moment is the next.
     loading.current = true;
@@ -242,82 +233,9 @@ function useStage(items: readonly Item[], newest: number | null, load: (item: It
         again((n) => n + 1);
       });
   });
-  const item = items.length > 0 && shown ? items.find(({ id }) => id === shown.id) : undefined;
-  if (item && shown) {
-    const waits = item.state === "converting" ? `${Math.floor(100 * doneOf(item))}%` : item.state === "waiting" ? "Waiting" : item.state === "refused" ? "Stopped" : "";
-    return { id: String(item.id), item: item.id, name: nameOf(item), fs1: item.state === "done" ? item.made.fs1 : null, waits, category: item.info?.category ?? null, view: shown.view, show: setPicked, step: null };
-  }
-  const step = (by: number): { one: Example; id: string } => {
-    const at = (example + by + EXAMPLES.length) % EXAMPLES.length;
-    setExample(at);
-    return { one: EXAMPLES[at]!, id: `example ${at}` };
-  };
-  return { ...EXAMPLES[example]!, id: `example ${example}`, item: null, waits: "", show: setPicked, step };
-}
-
-interface StageProps {
-  stage: StageState;
-  player: ReturnType<typeof usePlayer>;
-  live: ReturnType<typeof usePlayer>["live"] | null;
-  /** Sends what is on the stage to the hardware, where there is one. */
-  onSend: ((id: string, name: string, fs1: Uint8Array) => void) | null;
-  onStep: (one: Example, id: string) => void;
-}
-
-function Stage({ stage, player, live, onSend, onStep }: StageProps): ReactNode {
-  const { view, name, fs1 } = stage;
-  const [part, setPart] = useState(0);
-  const parts = view.fs1r?.parts ?? [null, null, null, null];
-  const step = (by: number): void => { const { one, id } = stage.step!(by); onStep(one, id); };
-  const at = parts[part] ? part : Math.max(0, parts.findIndex(Boolean));
-  const own = parts[at];
-  return (
-    <section className="stage" aria-label={`${name}, before and after`}>
-      <div className="panel fm8">
-        <header>
-          <h2>FM8</h2>
-          <span>{name}</span>
-        </header>
-        <div className="body">
-          <Matrix view={view.fm8} />
-          <figure>
-            <Ridges rows={view.spectra.fm8} colours={ORANGE} label={`Spectrum of ${name} on FM8`} />
-            <figcaption><span>50 Hz</span><span>15 kHz</span></figcaption>
-          </figure>
-        </div>
-      </div>
-      <div className="flow" aria-hidden="true"><i /><i /><i /></div>
-      <div className="panel fs1r">
-        <header>
-          <h2>FS1R</h2>
-          <div className="lcd small">
-            <span>{name}</span>
-            <span>{own ? `Alg ${own.algorithm}` : stage.waits}</span>
-          </div>
-          {stage.step && (
-            <div className="steps">
-              <button type="button" aria-label="Previous example" onClick={() => step(-1)}><svg viewBox="0 0 10 10"><path d="M1 7 5 2l4 5z" /></svg></button>
-              <button type="button" aria-label="Next example" onClick={() => step(1)}><svg viewBox="0 0 10 10"><path d="M1 3 5 8l4-5z" /></svg></button>
-            </div>
-          )}
-          <PlayButton player={player} id={stage.id} name={name} fs1={fs1} category={stage.category} text="Play" />
-          {onSend && <button type="button" className="key" id="send" disabled={!fs1} onClick={() => onSend(stage.id, name, fs1!)}>Send</button>}
-        </header>
-        <div className="body">
-          <div className="voice">
-            <div className="tabs" role="group" aria-label="Parts">
-              {parts.map((one, i) => <button key={i} type="button" disabled={!one} aria-pressed={i === at} onClick={() => setPart(i)}>Part {i + 1}</button>)}
-            </div>
-            <div className="card">{own ? <Algorithm part={own} /> : <p>Not converted yet</p>}</div>
-          </div>
-          <figure>
-            <Ridges rows={view.spectra.fs1r} live={live} colours={GREEN} label={`Spectrum of ${name} on the FS1R`} />
-            <figcaption><span>50 Hz</span><span>15 kHz</span></figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-  );
+  // Until the first of a new list is drawn, the last one stays.
+  const item = [...items, ...EXAMPLES].find(({ id }) => id === shown.id);
+  return item ? { item, view: shown.view, show: setPicked } : { item: EXAMPLES[0]!, view: exampleView(EXAMPLES[0]!.id), show: setPicked };
 }
 
 const timeOf = (seconds: number): string => (seconds < 50 ? `${Math.max(5, 5 * Math.ceil(seconds / 5))} s` : seconds < 5400 ? `${Math.ceil(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`);

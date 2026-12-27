@@ -49,7 +49,7 @@ const made = EXAMPLES.map(({ name, tags, links, operators, change }) => {
   console.log(name, outcome.grade, outcome.distance, outcome.way, outcome.loudness.toFixed(1), outcome.notes.length);
   return { outcome, bytes, view: viewOf(engine, bytes, outcome.fs1) };
 });
-writeFileSync(new URL("../src/ui/examples.json", import.meta.url), JSON.stringify(made.map(({ outcome, view }) => ({ name: outcome.info.name, category: outcome.info.category, fs1: Buffer.from(outcome.fs1).toString("base64"), view }))));
+writeFileSync(new URL("../src/ui/examples.json", import.meta.url), JSON.stringify(made.map(({ outcome: { ok: _, fs1, ...rest }, view }) => ({ made: { ...rest, fs1: Buffer.from(fs1).toString("base64") }, view }))));
 const folder = process.argv[2];
 if (folder) {
   mkdirSync(folder, { recursive: true });

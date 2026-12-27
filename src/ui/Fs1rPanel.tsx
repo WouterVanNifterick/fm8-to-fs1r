@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 
 import type { PartView } from "../core/view";
 
-const [WIDE, HIGH, GAP_X, GAP_Y] = [46, 38, 12, 24];
+import { colourOf } from "./colours";
+
+const [WIDE, HIGH, GAP_X, GAP_Y] = [56, 38, 12, 24];
 
 /** Where each operator of an algorithm stands: carriers in the bottom row, over each what modulates it. */
 function placesOf({ outputs }: PartView): { x: number; y: number }[] {
@@ -28,7 +30,8 @@ function placesOf({ outputs }: PartView): { x: number; y: number }[] {
   return places;
 }
 
-export function Algorithm({ part }: { part: PartView }): ReactNode {
+/** `plays` has the letter of FM8's operator each of the eight plays. */
+export function Algorithm({ part, plays }: { part: PartView; plays: readonly (string | null)[] }): ReactNode {
   const places = placesOf(part);
   const deepest = Math.max(...places.map(({ y }) => y));
   const columns = Math.max(...places.map(({ x }) => x)) + 1;
@@ -54,13 +57,14 @@ export function Algorithm({ part }: { part: PartView }): ReactNode {
         const [x, y] = at(op);
         const used = level > 0 || noise > 0;
         return (
-          <g key={op} className={used ? "op on" : "op"} transform={`translate(${x} ${y})`} style={{ "--op": `var(--op${op + 1})` } as React.CSSProperties}>
+          <g key={op} className={used ? "op on" : "op"} transform={`translate(${x} ${y})`} style={{ "--op": colourOf(plays[op]) } as React.CSSProperties}>
             <rect width={WIDE} height={HIGH} rx={5} />
-            <text x={12} y={24}>{op + 1}</text>
-            <rect className="well" x={23} y={6} width={6} height={HIGH - 12} rx={1.5} />
-            <rect className="level" x={23} y={6 + (HIGH - 12) * (1 - level / 99)} width={6} height={(HIGH - 12) * (level / 99)} rx={1.5} />
+            <text x={17} y={used && plays[op] ? 20 : 25}>{used && plays[op] ? plays[op] : op + 1}</text>
+            {used && plays[op] && <text className="number" x={17} y={33}>{op + 1}</text>}
             <rect className="well" x={33} y={6} width={6} height={HIGH - 12} rx={1.5} />
-            <rect className="level noise" x={33} y={6 + (HIGH - 12) * (1 - noise / 99)} width={6} height={(HIGH - 12) * (noise / 99)} rx={1.5} />
+            <rect className="level" x={33} y={6 + (HIGH - 12) * (1 - level / 99)} width={6} height={(HIGH - 12) * (level / 99)} rx={1.5} />
+            <rect className="well" x={43} y={6} width={6} height={HIGH - 12} rx={1.5} />
+            <rect className="level noise" x={43} y={6 + (HIGH - 12) * (1 - noise / 99)} width={6} height={(HIGH - 12) * (noise / 99)} rx={1.5} />
           </g>
         );
       })}

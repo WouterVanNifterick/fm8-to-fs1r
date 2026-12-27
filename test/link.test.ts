@@ -43,6 +43,8 @@ async function run<T>(work: Promise<T>): Promise<T> {
   return work;
 }
 
+const sounds = EXAMPLES.flatMap((item) => (item.state === "done" ? [item.made.fs1] : []));
+
 describe("Link", () => {
   it("finds the output, input, device number and channel among more ports than there are parameters", async () => {
     vi.useFakeTimers();
@@ -85,7 +87,7 @@ describe("Link", () => {
     keys.say(0x90, 62, 100);
     // A patch with a channel of its own is played on that.
     link.use({ output, input: back, device: 0, channel: 5 } as never);
-    void link.send(EXAMPLES[0]!.fs1);
+    void link.send(sounds[0]!);
     keys.say(0x90, 63, 100);
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(played(output)).toEqual([[0x95, 60, 100], [0xb5, 64, 0], [0xb5, 123, 0], [0x90, 63, 100]]);
@@ -94,7 +96,7 @@ describe("Link", () => {
 
 describe("messages", () => {
   it("knows the channel a converted patch listens on", () => {
-    for (const { fs1 } of EXAMPLES) expect(channelOf(fs1)).toBe(0);
+    for (const fs1 of sounds) expect(channelOf(fs1)).toBe(0);
     expect(channelOf(Uint8Array.of(0xf0, 0x43))).toBeNull();
   });
   it("leaves out what would change the patch", () => {

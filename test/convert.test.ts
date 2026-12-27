@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { convertPreset } from "../src/core/convertPreset";
 import { presetsOf } from "../src/core/dropped";
+import { viewOf } from "../src/core/view";
 import { CONVERTED_BY, makePacks, PATCHES_A_PACK } from "../src/core/pack";
 import { readZipEntries } from "../src/converter/synp/zip";
 import { Fs1r } from "../src/engine/fs1r";
@@ -37,6 +38,20 @@ describe("convertPreset", () => {
   it("gives a reason for what it cannot convert", () => {
     expect(convertPreset(engine, { name: "x", bytes: new TextEncoder().encode("hello world, not a preset"), quick: true })).toMatchObject({ ok: false });
     expect(convertPreset(engine, { name: "x", bytes: writeNfm8(silent()), quick: true })).toMatchObject({ ok: false });
+  });
+});
+
+describe("viewOf", () => {
+  it("draws both sounds at one level, and FM8's alone before it is converted", () => {
+    const { curves, fs1r, offset } = viewOf(engine, bell(), first.fs1);
+    const mean = (values: readonly number[]): number => values.reduce((sum, one) => sum + 10 ** (one / 10), 0) / values.length;
+    expect(Math.max(...curves.fm8.bands)).toBe(0);
+    expect(Math.abs(10 * Math.log10(mean(curves.fm8.time) / mean(curves.fs1r!.time)))).toBeLessThan(0.5);
+    expect(Math.abs(offset)).toBeLessThan(6);
+    expect(first.plays[0]).toContain("F");
+    const plays = first.plays[0]!.indexOf("F");
+    expect(Math.max(...fs1r!.parts[0]!.operators[plays]!.envelope)).toBe(100);
+    expect(viewOf(engine, bell(), null).curves).toEqual({ fm8: curves.fm8, fs1r: null });
   });
 });
 

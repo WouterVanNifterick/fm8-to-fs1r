@@ -9,6 +9,7 @@ import type { Fs1r } from "../engine/fs1r";
 
 import { level } from "./level";
 import { hasVersions, nearest, type Converted } from "./nearest";
+import { lookOf, type Look } from "./view";
 
 export interface PresetInfo {
   /** The name the preset has in FM8. */
@@ -28,6 +29,11 @@ export interface ConvertedPreset {
   /** dB from FM8, where versions were compared. */
   distance: number | null;
   way: string;
+  /** By part, the letter of FM8's operator each of the eight operators plays. */
+  plays: (string | null)[][];
+  /** Where FM8's effects went, "dropped" or a block and type of the FS1R. */
+  effects: { effect: string; place: string }[];
+  look: Look;
   loudness: number;
 }
 
@@ -76,7 +82,8 @@ export function convertPreset(engine: Fs1r, { name, bytes, quick = false, progre
   progress(0.92);
   const drives = converted.report.effects.some(({ place }) => /^insertion: .*(Overdrive|Distortion|Amp)/.test(place));
   const { fs1, after } = level(engine, converted.fs1, { bass: category?.code === "Ba", drives });
+  const look = lookOf(engine, read.preset, fs1);
   progress(1);
-  const { grade, notes } = converted.report;
-  return { ok: true, fs1, info, grade, notes: notes.map(({ item, weight, text }) => ({ item, weight, text })), distance, way, loudness: after };
+  const { grade, notes, parts, effects } = converted.report;
+  return { ok: true, fs1, info, grade, notes: notes.map(({ item, weight, text }) => ({ item, weight, text })), distance, way, plays: parts.map(({ plays }) => plays), effects: effects.map(({ effect, place }) => ({ effect, place })), look, loudness: after };
 }
