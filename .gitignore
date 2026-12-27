@@ -1,0 +1,7 @@
+node_modules/
+dist/
+engine/build/
+# Presets and packs are their makers': none belongs here.
+*.nfm8
+*.synpack
+*.fs1

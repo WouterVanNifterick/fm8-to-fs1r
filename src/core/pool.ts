@@ -1,0 +1,93 @@
+/** The workers: a preset each, the next one when it is done. */
+
+import type { Outcome } from "./convertPreset";
+import type { Asked, Told } from "./worker";
+
+type Without<T> = T extends unknown ? Omit<T, "id"> : never;
+interface Job {
+  ask: Without<Asked>;
+  progress?: (done: number) => void;
+  resolve: (told: Told) => void;
+}
+
+/** Half of the processor, so that the computer stays usable, and 8 at the most: each holds some 200 MB. */
+export const poolSize = (): number => Math.max(1, Math.min(8, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
+
+export class Pool {
+  private readonly waiting: Job[] = [];
+  private readonly busy = new Map<Worker, Job>();
+  private idle: Worker[] = [];
+  private made = 0;
+  private next = 1;
+
+  constructor(private readonly size = poolSize()) {}
+
+  async convert(name: string, bytes: Uint8Array, quick: boolean, progress: (done: number) => void): Promise<Outcome> {
+    const told = await this.ask({ ask: "convert", name, bytes, quick }, { progress });
+    return told.told === "converted" ? told.outcome : { ok: false, reason: told.told === "failed" ? told.reason : "it stopped" };
+  }
+
+  /** Comes before what waits. */
+  async play(fs1: Uint8Array, category: string | null): Promise<Extract<Told, { told: "played" }>> {
+    const told = await this.ask({ ask: "play", fs1, category }, { first: true });
+    if (told.told !== "played") throw new Error(told.told === "failed" ? told.reason : "it stopped");
+    return told;
+  }
+
+  /** Everything stops, also what is half done. */
+  stop(): void {
+    const jobs = [...this.busy.values(), ...this.waiting.splice(0)];
+    for (const worker of [...this.busy.keys(), ...this.idle]) worker.terminate();
+    this.busy.clear();
+    this.idle = [];
+    this.made = 0;
+    for (const job of jobs) job.resolve({ id: 0, told: "failed", reason: "stopped" });
+  }
+
+  private ask(ask: Without<Asked>, { first = false, progress }: { first?: boolean; progress?: (done: number) => void } = {}): Promise<Told> {
+    return new Promise((resolve) => {
+      const job = { ask, progress, resolve };
+      if (first) this.waiting.unshift(job);
+      else this.waiting.push(job);
+      this.go();
+    });
+  }
+
+  private go(): void {
+    while (this.waiting.length > 0) {
+      const worker = this.idle.pop() ?? (this.made < this.size ? this.make() : null);
+      if (!worker) return;
+      const job = this.waiting.shift()!;
+      this.busy.set(worker, job);
+      worker.postMessage({ ...job.ask, id: this.next++ });
+    }
+  }
+
+  private make(): Worker {
+    this.made++;
+    const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }: MessageEvent<Told>) => {
+      const job = this.busy.get(worker);
+      if (!job) return;
+      if (data.told === "progress") {
+        job.progress?.(data.done);
+        return;
+      }
+      this.busy.delete(worker);
+      this.idle.push(worker);
+      job.resolve(data);
+      this.go();
+    };
+    worker.onerror = (event) => {
+      event.preventDefault();
+      const job = this.busy.get(worker);
+      worker.terminate();
+      this.busy.delete(worker);
+      this.idle = this.idle.filter((one) => one !== worker);
+      this.made--;
+      job?.resolve({ id: 0, told: "failed", reason: event.message || "the converter could not start in this browser" });
+      this.go();
+    };
+    return worker;
+  }
+}

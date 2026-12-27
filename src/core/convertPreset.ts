@@ -1,0 +1,72 @@
+/** One FM8 preset, from the bytes of its file to a finished FS1R performance. */
+
+import { convertFm8 } from "../converter/fm8/convert";
+import { readNfm8 } from "../converter/fm8/readNfm8";
+import { creatorsOf, fs1rCategoryOf, tagsOf } from "../converter/fm8/soundInfo";
+import type { Fs1r } from "../engine/fs1r";
+
+import { level } from "./level";
+import { hasVersions, nearest, type Converted } from "./nearest";
+
+export interface PresetInfo {
+  /** The name the preset has in FM8. */
+  name: string;
+  creators: string[];
+  comment: string;
+  tags: string[];
+  /** The FS1R's category, by the code its display shows. */
+  category: string | null;
+}
+
+export interface ConvertedPreset {
+  fs1: Uint8Array;
+  info: PresetInfo;
+  grade: Converted["report"]["grade"];
+  notes: { item: string; weight: string; text: string }[];
+  /** dB from FM8, where versions were compared. */
+  distance: number | null;
+  way: string;
+  loudness: number;
+}
+
+export type Outcome = ({ ok: true } & ConvertedPreset) | { ok: false; reason: string };
+
+export interface ConvertRequest {
+  /** The file's name without its extension. */
+  name: string;
+  bytes: Uint8Array;
+  /** Without the slow last fit of the sound and without comparing versions. */
+  quick?: boolean;
+  /** How far along it is, 0 to 1. */
+  progress?: (done: number) => void;
+}
+
+export function convertPreset(engine: Fs1r, { name, bytes, quick = false, progress = () => {} }: ConvertRequest): Outcome {
+  const read = readNfm8(bytes);
+  if (!read.ok) return { ok: false, reason: read.reason };
+  progress(0.05);
+  const category = read.info ? fs1rCategoryOf(read.info.tags) : null;
+  const info: PresetInfo = {
+    name: read.info?.name.trim() || name,
+    creators: read.info ? creatorsOf(read.info) : [],
+    comment: read.info?.comment.trim() ?? "",
+    tags: read.info ? tagsOf(read.info.tags) : [],
+    category: category?.code ?? null,
+  };
+  const options = { name, ...(category ? { category: category.value } : {}), ...(quick ? { refit: false } : {}) };
+  let converted = convertFm8(read.preset, options);
+  if (!converted.ok) return { ok: false, reason: converted.reason };
+  progress(0.4);
+  let [way, distance] = ["its own", null as number | null];
+  if (!quick && hasVersions(converted.report)) {
+    const found = nearest(engine, read.preset, options, converted, (part) => progress(0.4 + 0.5 * part));
+    ({ converted, way } = found);
+    distance = found.measured[way] ?? null;
+  }
+  progress(0.92);
+  const drives = converted.report.effects.some(({ place }) => /^insertion: .*(Overdrive|Distortion|Amp)/.test(place));
+  const { fs1, after } = level(engine, converted.fs1, { bass: category?.code === "Ba", drives });
+  progress(1);
+  const { grade, notes } = converted.report;
+  return { ok: true, fs1, info, grade, notes: notes.map(({ item, weight, text }) => ({ item, weight, text })), distance, way, loudness: after };
+}
