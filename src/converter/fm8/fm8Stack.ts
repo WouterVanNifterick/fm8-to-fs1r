@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Where FM8 puts a sound between left and right, what Unison makes of a note, and the glide from one to the next: an
  * operator's pan, the voices a note is played by with the pitch and the side of each, and Portamento's one pole.

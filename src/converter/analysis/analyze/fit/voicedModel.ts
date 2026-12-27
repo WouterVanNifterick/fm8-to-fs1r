@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What an FS1R voiced formant operator (spectral form Frmt) puts into the spectrum.
  *

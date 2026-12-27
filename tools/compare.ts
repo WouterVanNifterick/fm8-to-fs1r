@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Converts presets as the page does and holds each beside a conversion made before.
  *

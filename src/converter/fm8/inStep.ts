@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Which of FM8's operators turn in step.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** The scales of the FS1R's effect parameters a conversion writes to: what a stored step means. */
 
 /** The LFO frequency in hertz, step 0 to 127, as the display prints it; it prints 1.598 for step 38, where the effect runs at 1.740. */

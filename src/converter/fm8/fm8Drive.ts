@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's Overdrive and Tube Amp, and where they go on the FS1R's insertion, as measured on both through the
  * host and on the effect section alone.

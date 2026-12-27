@@ -1,6 +1,7 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ConvertedPreset } from "../core/convertPreset";
+import type { ConvertedPreset, PresetInfo } from "../core/convertPreset";
 import type { PresetFile } from "../core/dropped";
 import { Pool } from "../core/pool";
 import type { View } from "../core/view";
@@ -10,9 +11,12 @@ export type Item = {
   path: string;
   /** The file's name without its folders and extension. */
   name: string;
-  /** The preset itself, to draw it when somebody looks. */
   bytes: Uint8Array;
-} & ({ state: "waiting" } | { state: "converting"; done: number; since: number; quick: boolean } | { state: "done"; made: ConvertedPreset } | { state: "refused"; reason: string });
+  quick: boolean;
+  /** What the preset says of itself, as soon as it is read. */
+  info: PresetInfo | null;
+} & ({ state: "waiting" } | { state: "converting"; done: number; since: number } | { state: "done"; made: ConvertedPreset } | { state: "refused"; reason: string });
+type State = Item extends infer T ? (T extends Item ? Omit<T, "id" | "path" | "name" | "bytes" | "quick" | "info"> : never) : never;
 
 export interface Played {
   left: Float32Array;
@@ -22,12 +26,18 @@ export interface Played {
 
 export interface Conversion {
   items: Item[];
+  /** The last one that got done. */
+  newest: number | null;
   /** 0 to 1 over everything asked. */
   share: number;
   running: boolean;
   secondsLeft: number | null;
   add(files: readonly PresetFile[], quick: boolean): void;
+  /** Converts this one next. */
+  hurry(id: number): void;
   stop(): void;
+  /** Goes on with what was stopped. */
+  resume(): void;
   clear(): void;
   play(fs1: Uint8Array, category: string | null): Promise<Played>;
   view(item: Item): Promise<View>;
@@ -43,47 +53,73 @@ export function doneOf(item: Item): number {
 }
 
 const over = (item: Item): boolean => item.state === "done" || item.state === "refused";
+/** So many presets are read at a time, that something else can come in between. */
+const READ_AT_ONCE = 50;
 
 export function useConversion(): Conversion {
   const [items, setItems] = useState<Item[]>([]);
+  const [newest, setNewest] = useState<number | null>(null);
   const pool = useRef<Pool>(null);
   pool.current ??= new Pool();
+  /** Reads, draws and plays, so that none of it waits for a conversion to end. */
+  const aside = useRef<Pool>(null);
+  aside.current ??= new Pool(1);
   const next = useRef(1);
   /** When this run began, and how much was done by then. */
   const run = useRef({ at: 0, from: 0 });
   const [, tick] = useState(0);
 
-  const put = useCallback((id: number, change: (item: Item) => Item) => setItems((all) => all.map((item) => (item.id === id ? change(item) : item))), []);
+  const put = useCallback((id: number, state: State, info?: PresetInfo) => setItems((all) => all.map((item) => (item.id === id ? ({ id, path: item.path, name: item.name, bytes: item.bytes, quick: item.quick, info: info ?? item.info, ...state } as Item) : item))), []);
+
+  const convert = useCallback(({ id, name, bytes, quick }: Pick<Item, "id" | "name" | "bytes" | "quick">) => {
+    let said = 0;
+    void pool.current!
+      .convert(id, name, bytes, quick, (done) => {
+        // A few steps an item are enough to see it move.
+        if (done - said < 0.04 && said > 0) return;
+        said = done;
+        put(id, { state: "converting", done, since: Date.now() });
+      })
+      .then((outcome) => {
+        if (outcome.ok) setNewest(id);
+        put(id, outcome.ok ? { state: "done", made: outcome } : { state: "refused", reason: outcome.reason }, outcome.ok ? outcome.info : undefined);
+      });
+  }, [put]);
 
   const add = useCallback((files: readonly PresetFile[], quick: boolean) => {
-    const fresh = files.map(({ path, bytes }) => ({ id: next.current++, path, bytes, name: path.slice(path.lastIndexOf("/") + 1).replace(/\.nfm8$/i, "") }));
+    const fresh = files.map(({ path, bytes }) => ({ id: next.current++, path, bytes, quick, info: null, name: path.slice(path.lastIndexOf("/") + 1).replace(/\.nfm8$/i, "") }));
     setItems((all) => {
       if (all.every(over)) run.current = { at: Date.now(), from: all.length };
       return [...all, ...fresh.map((one) => ({ ...one, state: "waiting" as const }))];
     });
-    for (const { id, name, bytes } of fresh) {
-      let said = 0;
-      void pool.current!
-        .convert(name, bytes, quick, (done) => {
-          // A few steps an item are enough to see it move.
-          if (done - said < 0.04 && said > 0) return;
-          said = done;
-          put(id, (item) => ({ id, path: item.path, name, bytes, state: "converting", done, since: Date.now(), quick }));
-        })
-        .then((outcome) => put(id, (item) => (outcome.ok ? { id, path: item.path, name, bytes, state: "done", made: outcome } : { id, path: item.path, name, bytes, state: "refused", reason: outcome.reason })));
+    for (let from = 0; from < fresh.length; from += READ_AT_ONCE) {
+      const some = fresh.slice(from, from + READ_AT_ONCE);
+      aside.current!.read(some.map(({ name, bytes }) => ({ name, bytes }))).then((read) => {
+        const by = new Map(some.map(({ id }, i) => [id, read[i]!]));
+        setItems((all) => all.map((item) => (by.get(item.id) && !item.info ? { ...item, info: by.get(item.id)! } : item)));
+      }).catch(() => {});
     }
-  }, [put]);
+    fresh.forEach(convert);
+  }, [convert]);
 
-  const stop = useCallback(() => {
-    pool.current!.stop();
-  }, []);
+  const hurry = useCallback((id: number) => pool.current!.hurry(id), []);
+  const stop = useCallback(() => pool.current!.stop(), []);
+  const resume = useCallback(() => {
+    const stopped = items.filter((item) => item.state === "refused" && item.reason === "stopped");
+    const ids = new Set(stopped.map(({ id }) => id));
+    run.current = { at: Date.now(), from: items.length - stopped.length };
+    setItems((all) => all.map((item) => (ids.has(item.id) ? { id: item.id, path: item.path, name: item.name, bytes: item.bytes, quick: item.quick, info: item.info, state: "waiting" } : item)));
+    stopped.forEach(convert);
+  }, [items, convert]);
   const clear = useCallback(() => {
-    pool.current!.stop();
     // What was stopped still answers; its items are gone by then.
+    pool.current!.stop();
+    aside.current!.stop();
     setItems([]);
+    setNewest(null);
   }, []);
-  const play = useCallback((fs1: Uint8Array, category: string | null) => pool.current!.play(fs1, category), []);
-  const view = useCallback((item: Item) => (item.state === "done" ? pool.current!.view(item.bytes, item.made.fs1) : Promise.reject(new Error("not converted yet"))), []);
+  const play = useCallback((fs1: Uint8Array, category: string | null) => aside.current!.play(fs1, category), []);
+  const view = useCallback((item: Item) => aside.current!.view(item.bytes, item.state === "done" ? item.made.fs1 : null), []);
 
   const amount = items.reduce((sum, item) => sum + doneOf(item), 0);
   const running = items.some((item) => !over(item));
@@ -101,5 +137,5 @@ export function useConversion(): Conversion {
   const { at, from } = run.current;
   const [since, made] = [(Date.now() - at) / 1000, amount - from];
   const secondsLeft = running && since > 8 && made > 0.5 ? ((items.length - amount) * since) / made : null;
-  return { items, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, stop, clear, play, view };
+  return { items, newest, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, hurry, stop, resume, clear, play, view };
 }

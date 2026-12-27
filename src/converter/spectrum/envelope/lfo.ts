@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * LFO1's speed and delay in hertz and seconds, by the firmware's arithmetic.
  *

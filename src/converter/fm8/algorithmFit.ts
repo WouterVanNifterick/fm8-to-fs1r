@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Fitting the FM operators of an FM8 preset onto an algorithm by rewiring: which algorithm plays the same sound,
  * and which of its operators plays which of FM8's.

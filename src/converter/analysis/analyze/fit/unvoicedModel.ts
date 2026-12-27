@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What an FS1R unvoiced operator puts into the spectrum, per setting and centre.
  *

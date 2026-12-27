@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What an FM8 preset holds, by name. The parameter block of a `.nfm8` is one plain sequence (
  * "The preset"), and this is that sequence with every field named.

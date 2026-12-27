@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's effects as laws, each measured on FM8 through the host (`scripts/effects.ts`) and, where
  * the code gave one first, the code's unit law with what the measurement changed (local notes).

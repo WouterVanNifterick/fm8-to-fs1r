@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What Z keeps of an operator on its way into another. An operator that is modulated ahead of Z sends its side
  * bands into it as well, and those can lie where Z passes far more than of its own partial: a low operator under a

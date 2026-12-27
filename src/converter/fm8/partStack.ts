@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What FM8 does with a note beside its operators, on the FS1R's parts: the voices of Unison, where the operators stand
  * between left and right, and the glide from note to note.

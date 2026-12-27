@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // From the retired FS1V project (sysex/src/fs1.ts), copied in and owned here since 2026-11-02: edit it in place.
 
 // The `.fs1` patch container: one performance and its four voices.

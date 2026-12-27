@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An unvoiced operator that stands still: what it sounds, where its centre is with no key moving it, and what
  * its Level Scaling does a key.

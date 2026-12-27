@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Envelopes that repeat a stretch while the key is down, on the FS1R's formant sequence.
  *

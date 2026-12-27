@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // The parameter table a `.fs1` is read and written against.
 //
 // `params.ts` is the vendored snapshot. `gaps.ts` adds the voice-common bytes

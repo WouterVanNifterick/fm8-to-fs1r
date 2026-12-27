@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Zip archives for synp (spec/format.md, sections 3.2 and 3.3): a patch, `.synp`, and a pack, `.synpack`. Browser-safe:
  * nothing here needs Node.

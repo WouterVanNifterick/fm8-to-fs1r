@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The shared categories of a patch (spec/format.md, section 6): MIDI 2.0's suggested program categories
  * (M2-107-UM, ProgramList, Appendix A), and how the FS1R's categories map onto them.

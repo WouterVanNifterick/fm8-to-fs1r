@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An FM8 envelope's times by the key on the FS1R's Time Scaling.
  *

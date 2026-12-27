@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The FS1R filter's envelope, and its depth by velocity, nearest how Z's envelope and velocity move the corner.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What an FM8 preset's matrix routes: which operators are heard, the links among the six FM operators, and whether
  * an algorithm of a fixed-algorithm instrument holds those links as they are.

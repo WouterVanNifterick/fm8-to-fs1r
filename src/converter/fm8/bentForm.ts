@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A band of harmonics for an operator that goes without what modulates it: the FS1R's formant form at the
  * centre, width and skirt nearest the spectrum the modulators would have made of it. A piece of a waveform that no

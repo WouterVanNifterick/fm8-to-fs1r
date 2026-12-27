@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The frequency grid the spectrum fit works on: band powers on a log-frequency ladder.
  *

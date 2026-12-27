@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A preset with the controllers somewhere: FM8 multiplies an operator's level by what each controller's amount
  * leaves of it (`fm8ControllerGain`, measured), so a positive amount holds an operator down until the controller

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * X's saturator on the operators that pass it: the level each one's own partial leaves it with.
  *

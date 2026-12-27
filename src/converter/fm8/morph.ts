@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The morph square: which of a preset's four corners its saved morph position draws on, and what the preset holds
  * between them. Measured on FM8 by `scripts/morph.ts` (

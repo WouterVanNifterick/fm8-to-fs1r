@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** Presets for tests, built from FM8's default sound. */
 
 import { FM8_MATRIX_NODES, FM8_OPERATORS, type Fm8MatrixNode, type Fm8OperatorName, type Fm8Preset } from "../../src/converter/fm8/model";

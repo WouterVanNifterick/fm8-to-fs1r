@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * How the analysis window spreads a line over the bins beside it.
  *

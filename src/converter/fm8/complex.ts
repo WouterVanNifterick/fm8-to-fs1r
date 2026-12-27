@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** A gain and a phase as one number, as the effects' filters use them. */
 export interface Complex {
   re: number;

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An operator's own frequency envelope: what its four bytes play, and the bytes for a frequency that moves.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * LFO1 on the level: what its Amp Mod Depth and an operator's Amp Mod Sens take off the operator, in dB.
  *

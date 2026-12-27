@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What FM8's controllers do on the parts as the FS1R performance's eight control sets, and the part's Detune.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // Voice-common bytes the vendored spec table never named.
 //
 // RawParameterData (and therefore `params.ts`) has a hole between algorithm

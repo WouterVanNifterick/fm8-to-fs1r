@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A note as FM8 plays it, sample by sample, from the laws alone: the six operators with their matrix, envelopes,
  * velocity and key scaling, Z's two filters and X's saturator. It is what a conversion is held against where the FS1R

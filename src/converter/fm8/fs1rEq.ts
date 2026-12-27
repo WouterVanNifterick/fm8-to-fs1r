@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The FS1R performance's EQ, three bands on the whole output, and a fit of it to any curve (
  * the notes decision 15): FM8's Shelf EQ and Peak EQ become one curve and go here.

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's Digital quality: a haze over the sound, near white, as loud as the setting and what bends the operators have it.
  *

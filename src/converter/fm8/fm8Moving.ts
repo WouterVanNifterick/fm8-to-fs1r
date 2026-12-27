@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's effects that move the sound, Phaser, Flanger and Tremolo, and the FS1R's blocks for them, each as
  * measured on both through the host and on the effect section alone.

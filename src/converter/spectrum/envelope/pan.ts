@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A part's pan and its volume: what each byte leaves, in dB, as the engine has it (`Machine::refreshPan`,
 ; `balanceLevels`).

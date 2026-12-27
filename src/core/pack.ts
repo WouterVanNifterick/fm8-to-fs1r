@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Converted presets as a `.synpack`: one zip with the pack's facts, its cover and a patch for each preset
  * (https://github.com/WouterVanNifterick/synp, spec/format.md). FSVR and FS1x read it.

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * EG Bias: how far a control set on destination 35 holds an operator down, in dB, by its Depth, the controller and the
  * operator's EG Bias Sens.

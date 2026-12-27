@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# FM8 to FS1R, by Wouter van Nifterick
 # Builds src/engine/fs1r.wasm from FSVR (https://github.com/musicastudio/FSVR, GPL-3.0) and player.cpp.
 #   EMSDK=<emsdk folder> engine/build.sh [a checkout of FSVR]
 set -euo pipefail

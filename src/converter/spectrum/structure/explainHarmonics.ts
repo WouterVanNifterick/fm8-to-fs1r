@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** The harmonics of one FS1R formant operator on a note. */
 
 import { voicedAmps } from "../../analysis/analyze/fit/voicedModel";

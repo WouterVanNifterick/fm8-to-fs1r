@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** The log-domain tables of the FS1R operator model, computed from the laws they follow. */
 
 import { ATTEN_CLAMP, MANTISSA_MASK, PAGE_LEN, SIGN_THRESHOLD } from "../constants";

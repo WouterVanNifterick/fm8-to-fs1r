@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Welch's power spectral density, as `scipy.signal.welch(x, fs, window='hann', nperseg, noverlap =
  * nperseg / 2, scaling='density')`, which is what `tools/fs1r/hw/hwlib.py` `psd` measures the unit's

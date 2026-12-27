@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Decode an FS1R FSEQ bulk payload into the play-layer `FseqData`.
  *

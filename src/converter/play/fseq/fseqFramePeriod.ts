@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * How long one frame of a sequence lasts, as the engine's FS1R machine steps it.
  *

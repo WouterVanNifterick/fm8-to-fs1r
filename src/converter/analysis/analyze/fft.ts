@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Transforms matching numpy's `np.fft` semantics, at any length.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's effects that only colour the sound: the Shelf EQ, the Peak EQ, the Cabinet and the Talk Wah, each as its gain
  * by frequency, read on FM8 through the host at the harmonics of a bright tone (`scripts/effects.ts`

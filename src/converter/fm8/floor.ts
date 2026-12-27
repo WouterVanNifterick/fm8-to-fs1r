@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What FM8 has between its partials and the operators of a conversion do not: a floor of many weak lines, or of noise.
  *

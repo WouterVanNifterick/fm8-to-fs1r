@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The release of an FS1R envelope, by what FM8's does when the key comes up while the note still sounds.
  *

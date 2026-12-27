@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // The FS1R for the page's workers: FSVR's engine, one performance and one note at a time.
 #include <cstdint>
 #include <memory>

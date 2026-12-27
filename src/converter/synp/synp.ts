@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A `.synp` patch (spec/format.md, section 3, revision 2): `meta.json` and the entries beside it, read from a
  * zip, from the entries of an exploded `<name>.synp/` folder, or from FSVR's `.fsvr` preset (XML with the SysEx in

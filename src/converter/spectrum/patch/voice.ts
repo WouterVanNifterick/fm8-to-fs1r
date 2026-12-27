@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An FS1R voice's 608 bytes by name: what the analysis writes its answers into.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // From the retired FS1V project (spec/src/packing.ts), copied in and owned here since 2026-11-02: edit it in place.
 
 // Sub-byte field packing: which bits of a shared byte belong to which parameter.

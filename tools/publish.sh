@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# FM8 to FS1R, by Wouter van Nifterick
 # Tests, builds and puts the page on the gh-pages branch, from which GitHub serves it.
 set -euo pipefail
 cd "$(dirname "$0")/.."

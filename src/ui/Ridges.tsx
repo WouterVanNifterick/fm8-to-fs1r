@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import { useEffect, useRef, type ReactNode } from "react";
 
 import type { Ridges as Rows } from "../core/view";

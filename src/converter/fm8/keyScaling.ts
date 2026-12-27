@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An operator's level by key: the FS1R's level scaling as a function of its bytes, and the bytes that follow an
  * FM8 key scaling curve best.

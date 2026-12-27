@@ -1,11 +1,13 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** The workers: a preset each, the next one when it is done. */
 
-import type { Outcome } from "./convertPreset";
+import type { Outcome, PresetInfo } from "./convertPreset";
 import type { View } from "./view";
 import type { Asked, Told } from "./worker";
 
 type Without<T> = T extends unknown ? Omit<T, "id"> : never;
 interface Job {
+  key?: number;
   ask: Without<Asked>;
   progress?: (done: number) => void;
   resolve: (told: Told) => void;
@@ -23,9 +25,22 @@ export class Pool {
 
   constructor(private readonly size = poolSize()) {}
 
-  async convert(name: string, bytes: Uint8Array, quick: boolean, progress: (done: number) => void): Promise<Outcome> {
-    const told = await this.ask({ ask: "convert", name, bytes, quick }, { progress });
+  async convert(key: number, name: string, bytes: Uint8Array, quick: boolean, progress: (done: number) => void): Promise<Outcome> {
+    const told = await this.ask({ ask: "convert", name, bytes, quick }, { key, progress });
     return told.told === "converted" ? told.outcome : { ok: false, reason: told.told === "failed" ? told.reason : "it stopped" };
+  }
+
+  /** What each of these presets says of itself. */
+  async read(presets: { name: string; bytes: Uint8Array }[]): Promise<(PresetInfo | null)[]> {
+    const told = await this.ask({ ask: "read", presets });
+    if (told.told !== "read") throw new Error(told.told === "failed" ? told.reason : "it stopped");
+    return told.infos;
+  }
+
+  /** The conversion with this key goes before the others that wait. */
+  hurry(key: number): void {
+    const at = this.waiting.findIndex((job) => job.key === key);
+    if (at > 0) this.waiting.unshift(...this.waiting.splice(at, 1));
   }
 
   /** Comes before what waits. */
@@ -36,7 +51,7 @@ export class Pool {
   }
 
   /** What the page draws of a preset. */
-  async view(preset: Uint8Array, fs1: Uint8Array): Promise<View> {
+  async view(preset: Uint8Array, fs1: Uint8Array | null): Promise<View> {
     const told = await this.ask({ ask: "view", preset, fs1 }, { first: true });
     if (told.told !== "viewed") throw new Error(told.told === "failed" ? told.reason : "it stopped");
     return told.view;
@@ -52,9 +67,9 @@ export class Pool {
     for (const job of jobs) job.resolve({ id: 0, told: "failed", reason: "stopped" });
   }
 
-  private ask(ask: Without<Asked>, { first = false, progress }: { first?: boolean; progress?: (done: number) => void } = {}): Promise<Told> {
+  private ask(ask: Without<Asked>, { first = false, key, progress }: { first?: boolean; key?: number; progress?: (done: number) => void } = {}): Promise<Told> {
     return new Promise((resolve) => {
-      const job = { ask, progress, resolve };
+      const job = { ask, key, progress, resolve };
       if (first) this.waiting.unshift(job);
       else this.waiting.push(job);
       this.go();

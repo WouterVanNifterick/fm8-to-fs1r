@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The container of a Native Instruments sound file, as far as an FM8 preset needs it: a tree of items, each with a
  * stack of frames and a list of child items. Read off the 1,155 installed `.nfm8` files and the states FM8 1.4.6

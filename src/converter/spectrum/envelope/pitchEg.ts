@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The voice's pitch envelope: what its bytes play, stepped as the firmware steps it, and the bytes for a pitch
  * track.

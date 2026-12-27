@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** How fast a formant sequence goes: the FS1R's table by Speed Adjust, and the frame period it makes of it. */
 
 export const FSEQ_SPEED_LUT: readonly number[] = [

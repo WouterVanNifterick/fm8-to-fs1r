@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The FS1R operator's amplitude envelope, without audio: what its bytes do over time.
  *

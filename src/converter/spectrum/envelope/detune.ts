@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An operator's Detune: what its byte moves the operator's frequency by, and the byte for a movement.
  *

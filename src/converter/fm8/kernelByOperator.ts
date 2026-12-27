@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The bench's model of an FS1R voice, an operator at a time.
  *

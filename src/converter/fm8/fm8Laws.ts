@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's own laws, as far as the conversion needs them: what a matrix amount, an envelope and a key do to an
  * operator. Each is, which gives the address in FM8's code it was read at;

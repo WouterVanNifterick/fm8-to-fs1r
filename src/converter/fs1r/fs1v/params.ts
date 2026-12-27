@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // From the retired FS1V project (spec/src/generated/params.ts), copied in and owned here since 2026-11-02: edit it in place.
 
 // Generated in FS1V by scripts/build-spec.mts from RawParameterData.tsx; the script stayed there with its inputs, and this file is

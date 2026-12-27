@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** The word lengths of the FS1R operator model. */
 
 /** The 12-bit phase index into a page of a table. */

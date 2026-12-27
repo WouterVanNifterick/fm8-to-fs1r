@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The effect section of a patch the analysers write, set up so that turning a send up sounds right.
  *

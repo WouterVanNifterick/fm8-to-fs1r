@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Where FM8's sound is a noise and the operators of a conversion fall short of it: what unvoiced operators have to add.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FSEQ frame buffer: 33 tracks as typed arrays, structured-cloneable for the worklet.
  *

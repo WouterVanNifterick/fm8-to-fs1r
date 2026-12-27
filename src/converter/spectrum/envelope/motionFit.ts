@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The bytes for a frequency that moves: an operator's own frequency envelope, or LFO1 by Freq Mod Depth and Sens.
  *

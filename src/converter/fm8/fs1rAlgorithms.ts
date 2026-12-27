@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The FS1R's 88 algorithms in the form the shape tests take (`fm8ShapeHolder`): operators counted from 0, the
  * links, the operators that sound, and the one feedback loop. From the FS1R bridge's table, which its own tests

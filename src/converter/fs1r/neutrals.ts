@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // Where the FS1R's spec default is not the value the machine rests at.
 //
 // The spec (`./fs1v/params.ts`) carries a `defaultValue` per parameter, transcribed from the Data

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Where FM8's effects go on the FS1R's effect section (the notes decision 15), from FM8's laws as
  * measured on FM8 (`./fm8Effects`) and the FS1R's as measured on the engine.

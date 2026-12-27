@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What a preset's file says about it, as an FS1R performance and a `.synp` keep it: the browser's tags as
  * the FS1R's own category, the author's name in one spelling, and the tags that say something of the sound.

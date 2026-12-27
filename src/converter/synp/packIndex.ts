@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A pack's `index.json` (spec/format.md, section 7.4): its files and a row for each patch and each entry a patch holds,
  * with what a list shows and filters on. The catalog is made from these rows (`build.ts`); how an app makes them from

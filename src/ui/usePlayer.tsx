@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { Ridges } from "../core/view";

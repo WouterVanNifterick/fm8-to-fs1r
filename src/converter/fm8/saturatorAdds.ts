@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The tones X's saturator makes that no operator of FM8's has, for operators of their own on the FS1R: harmonics, and
  * sums and differences of the operators in it. With a slow operator in it as well, a hertz or so, the saturator is

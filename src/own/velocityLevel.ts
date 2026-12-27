@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** What a velocity takes off an unvoiced operator, as the FS1R's firmware has it. */
 
 import { FSEQ_SPEED_LUT } from "../fseq/fseqSpeedLut";

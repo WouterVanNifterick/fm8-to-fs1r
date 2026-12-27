@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An operator's level by key velocity: FM8's law and the FS1R's, and the FS1R sensitivity that follows an FM8
  * sensitivity best.

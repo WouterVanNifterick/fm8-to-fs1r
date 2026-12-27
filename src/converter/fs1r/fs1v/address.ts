@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 // From the retired FS1V project (spec/src/address.ts), copied in and owned here since 2026-11-02: edit it in place.
 
 // The FS1R parameter address space, and the map from an address to a byte

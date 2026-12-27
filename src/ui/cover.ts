@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** A pack's cover. A browser of patches may show the whole square or a 16:9 strip across its middle: the words are in the strip. */
 
 import { CONVERTED_BY } from "../core/pack";

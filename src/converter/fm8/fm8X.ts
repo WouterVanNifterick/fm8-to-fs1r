@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What FM8's X does: its noise, and its saturator on what the operators send it and on the noise.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's 32 operator waveforms as a turn of samples, each from the law it is made by (
  * describes them). What bends another operator, or is bent, does so by its

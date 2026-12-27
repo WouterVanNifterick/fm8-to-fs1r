@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A converted preset at one loudness with the others: FM8's presets lie tens of dB apart, and one FS1R part is quiet.
  * It is played with its effects, and its Volume and EQ go up or down until it is there. A short sound stops where its

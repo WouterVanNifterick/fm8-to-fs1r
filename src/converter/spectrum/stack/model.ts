@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What a voice's operators put out, without the engine: the kernel's arithmetic on the closed forms of its tables.
  *

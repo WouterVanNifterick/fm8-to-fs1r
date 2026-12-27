@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * How far one sound is from another as the ear has it, in dB: the A-weighted power in twelfth-octave bands from 50 Hz
  * to 15 kHz, every 20 ms, smoothed over a third of an octave, louder moments and louder bands counting more. The two

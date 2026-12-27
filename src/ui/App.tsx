@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { filesOfDrop, filesOfInput, presetsOf } from "../core/dropped";
@@ -5,14 +6,16 @@ import { CONVERTED_BY, makePacks } from "../core/pack";
 import type { View } from "../core/view";
 
 import { coverOf } from "./cover";
-import { EXAMPLES } from "./examples";
+import { EXAMPLES, type Example } from "./examples";
 import { Matrix } from "./Fm8Panel";
 import { Algorithm } from "./Fs1rPanel";
 import { Guide, SOURCE } from "./Guide";
-import { Results } from "./Results";
+import { canShow, nameOf, Results } from "./Results";
 import { Ridges, type RidgeColours } from "./Ridges";
-import { useConversion, type Item } from "./useConversion";
+import { doneOf, useConversion, type Item } from "./useConversion";
 import { PlayButton, usePlayer } from "./usePlayer";
+import { useUnit } from "./useUnit";
+import { UnitBar } from "./UnitBar";
 
 const DEFAULT_TITLE = "My FM8 presets";
 const ORANGE: RidgeColours = { near: "#ffb35c", far: "#6b3d1c", ground: "#17191a" };
@@ -73,13 +76,39 @@ export function App(): ReactNode {
     };
   }, [take]);
 
-  const stage = useStage(items, conversion.view);
+  const stage = useStage(items, conversion.newest, conversion.view);
+  const hardware = useUnit();
+  const { state: link, auto, send } = hardware;
+  const sends = link === "ready";
+  /** Picked while it was to be sent, and not sent yet: what still converts goes out when it is done. */
+  const toSend = useRef<number | null>(null);
+  const [, asked] = useState(0);
+  const { show } = stage;
+  const { hurry } = conversion;
+  const pick = useCallback((id: number) => {
+    show(id);
+    hurry(id);
+    toSend.current = sends && auto ? id : null;
+    asked((n) => n + 1);
+  }, [show, hurry, sends, auto]);
+  useEffect(() => {
+    const item = items.find(({ id }) => id === toSend.current);
+    if (item?.state !== "done") return;
+    // Going through the list with the arrow keys, only the one it ends on is sent.
+    const timer = setTimeout(() => {
+      toSend.current = null;
+      send(String(item.id), nameOf(item), item.made.fs1);
+    }, 150);
+    return () => clearTimeout(timer);
+  });
+  const sendItem = useCallback((item: Item) => { if (item.state === "done") send(String(item.id), nameOf(item), item.made.fs1); }, [send]);
+  const stopped = items.some((item) => item.state === "refused" && item.reason === "stopped");
   const made = items.filter((item) => item.state === "done");
   const failed = items.filter((item) => item.state === "refused" && item.reason !== "stopped").length;
   const download = async (): Promise<void> => {
     setPacking(0);
     try {
-      const packs = await makePacks(made.map((item) => ({ ...item.made, file: item.path })), { title: title.trim() || DEFAULT_TITLE, cover: coverOf(stage.view.spectra.fs1r), progress: setPacking });
+      const packs = await makePacks(made.map((item) => ({ ...item.made, file: item.path })), { title: title.trim() || DEFAULT_TITLE, cover: coverOf(stage.view.spectra.fs1r ?? stage.view.spectra.fm8), progress: setPacking });
       for (const [i, { name, bytes }] of packs.entries()) {
         // A browser takes several downloads in a row only with some time between them.
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, 400));
@@ -141,7 +170,8 @@ export function App(): ReactNode {
         {notice && <p className="notice" role="status">{notice}</p>}
       </section>
 
-      <Stage stage={stage} player={player} live={live} />
+      <Stage stage={stage} player={player} live={live} onSend={sends ? (id, name, fs1) => send(id, name, fs1) : null} onStep={(one, id) => { if (sends && auto) send(id, one.name, one.fs1); }} />
+      <UnitBar hardware={hardware} />
 
       {busy && (
         <main>
@@ -151,9 +181,9 @@ export function App(): ReactNode {
             <button className="key main" disabled={made.length === 0 || packing !== null}>
               {packing !== null ? `Packing ${Math.floor(100 * packing)}%` : running ? `Download ${made.length} so far` : "Download .synpack"}
             </button>
-            {running ? <button type="button" className="key" onClick={conversion.stop}>Stop</button> : <button type="button" className="key" onClick={() => { conversion.clear(); setTitle(""); setNotice(null); }}>Start over</button>}
+            {running ? <button type="button" className="key" onClick={conversion.stop}>Stop</button> : <>{stopped && <button type="button" className="key" onClick={conversion.resume}>Continue</button>}<button type="button" className="key" onClick={() => { conversion.clear(); setTitle(""); setNotice(null); }}>Start over</button></>}
           </form>
-          <Results items={items} shown={stage.item} onShow={stage.show} player={player} />
+          <Results items={items} shown={stage.item} onShow={pick} player={player} onSend={sends ? sendItem : null} />
         </main>
       )}
       <Guide open={guide} onClose={() => setGuide(false)} />
@@ -167,26 +197,26 @@ interface StageState {
   /** The item of the list that is on the stage. */
   item: number | null;
   name: string;
-  fs1: Uint8Array;
+  /** Null until it is converted. */
+  fs1: Uint8Array | null;
+  /** What the display says until then. */
+  waits: string;
   category: string | null;
   view: View;
   show(id: number): void;
   /** Between the examples, before there is anything else. */
-  step: ((by: number) => void) | null;
+  step: ((by: number) => { one: Example; id: string }) | null;
 }
 
 /** What the two panels show: an example, then the newest conversion, until somebody picks one. */
-function useStage(items: readonly Item[], load: (item: Item) => Promise<View>): StageState {
+function useStage(items: readonly Item[], newest: number | null, load: (item: Item) => Promise<View>): StageState {
   const [example, setExample] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
-  const [shown, setShown] = useState<{ item: Extract<Item, { state: "done" }>; view: View } | null>(null);
+  const [shown, setShown] = useState<{ id: number; key: string; view: View } | null>(null);
   const loading = useRef(false);
-  const seen = useRef(new Map<number, View>());
-  const finished = useRef<number[]>([]);
-  for (const item of items) if (item.state === "done" && !finished.current.includes(item.id)) finished.current.push(item.id);
-  if (items.length === 0) finished.current = [];
-  const wanted = items.find(({ id }) => id === (picked ?? finished.current.at(-1)));
+  const seen = useRef(new Map<string, View>());
   const [, again] = useState(0);
+  const wanted = items.find(({ id }) => id === (picked ?? newest)) ?? items.find(canShow);
   useEffect(() => {
     if (items.length === 0) {
       setPicked(null);
@@ -194,15 +224,17 @@ function useStage(items: readonly Item[], load: (item: Item) => Promise<View>): 
       seen.current.clear();
       return;
     }
-    if (wanted?.state !== "done" || wanted.id === shown?.item.id || loading.current) return;
-    const have = seen.current.get(wanted.id);
-    if (have) return setShown({ item: wanted, view: have });
+    if (!wanted || !canShow(wanted)) return;
+    const key = `${wanted.id} ${wanted.state === "done"}`;
+    if (key === shown?.key || loading.current) return;
+    const have = seen.current.get(key);
+    if (have) return setShown({ id: wanted.id, key, view: have });
     // One at a time: while many get done, the newest at that moment is the next.
     loading.current = true;
     load(wanted)
       .then((view) => {
-        seen.current.set(wanted.id, view);
-        setShown({ item: wanted, view });
+        seen.current.set(key, view);
+        setShown({ id: wanted.id, key, view });
       })
       .catch(() => {})
       .finally(() => {
@@ -210,20 +242,35 @@ function useStage(items: readonly Item[], load: (item: Item) => Promise<View>): 
         again((n) => n + 1);
       });
   });
-  if (shown && items.length > 0) {
-    const { item, view } = shown;
-    return { id: String(item.id), item: item.id, name: item.made.info.name, fs1: item.made.fs1, category: item.made.info.category, view, show: setPicked, step: null };
+  const item = items.length > 0 && shown ? items.find(({ id }) => id === shown.id) : undefined;
+  if (item && shown) {
+    const waits = item.state === "converting" ? `${Math.floor(100 * doneOf(item))}%` : item.state === "waiting" ? "Waiting" : item.state === "refused" ? "Stopped" : "";
+    return { id: String(item.id), item: item.id, name: nameOf(item), fs1: item.state === "done" ? item.made.fs1 : null, waits, category: item.info?.category ?? null, view: shown.view, show: setPicked, step: null };
   }
-  const own = EXAMPLES[example]!;
-  return { ...own, id: `example ${example}`, item: null, show: setPicked, step: (by) => setExample((example + by + EXAMPLES.length) % EXAMPLES.length) };
+  const step = (by: number): { one: Example; id: string } => {
+    const at = (example + by + EXAMPLES.length) % EXAMPLES.length;
+    setExample(at);
+    return { one: EXAMPLES[at]!, id: `example ${at}` };
+  };
+  return { ...EXAMPLES[example]!, id: `example ${example}`, item: null, waits: "", show: setPicked, step };
 }
 
-function Stage({ stage, player, live }: { stage: StageState; player: ReturnType<typeof usePlayer>; live: ReturnType<typeof usePlayer>["live"] | null }): ReactNode {
-  const { view, name } = stage;
+interface StageProps {
+  stage: StageState;
+  player: ReturnType<typeof usePlayer>;
+  live: ReturnType<typeof usePlayer>["live"] | null;
+  /** Sends what is on the stage to the hardware, where there is one. */
+  onSend: ((id: string, name: string, fs1: Uint8Array) => void) | null;
+  onStep: (one: Example, id: string) => void;
+}
+
+function Stage({ stage, player, live, onSend, onStep }: StageProps): ReactNode {
+  const { view, name, fs1 } = stage;
   const [part, setPart] = useState(0);
-  const parts = view.fs1r.parts;
+  const parts = view.fs1r?.parts ?? [null, null, null, null];
+  const step = (by: number): void => { const { one, id } = stage.step!(by); onStep(one, id); };
   const at = parts[part] ? part : Math.max(0, parts.findIndex(Boolean));
-  const own = parts[at]!;
+  const own = parts[at];
   return (
     <section className="stage" aria-label={`${name}, before and after`}>
       <div className="panel fm8">
@@ -245,22 +292,23 @@ function Stage({ stage, player, live }: { stage: StageState; player: ReturnType<
           <h2>FS1R</h2>
           <div className="lcd small">
             <span>{name}</span>
-            <span>Alg {own.algorithm}{view.fs1r.sequence ? " Fseq" : ""}{own.filter ? " Filter" : ""}</span>
+            <span>{own ? `Alg ${own.algorithm}` : stage.waits}</span>
           </div>
           {stage.step && (
             <div className="steps">
-              <button type="button" aria-label="Previous example" onClick={() => stage.step!(-1)}><svg viewBox="0 0 10 10"><path d="M1 7 5 2l4 5z" /></svg></button>
-              <button type="button" aria-label="Next example" onClick={() => stage.step!(1)}><svg viewBox="0 0 10 10"><path d="M1 3 5 8l4-5z" /></svg></button>
+              <button type="button" aria-label="Previous example" onClick={() => step(-1)}><svg viewBox="0 0 10 10"><path d="M1 7 5 2l4 5z" /></svg></button>
+              <button type="button" aria-label="Next example" onClick={() => step(1)}><svg viewBox="0 0 10 10"><path d="M1 3 5 8l4-5z" /></svg></button>
             </div>
           )}
-          <PlayButton player={player} id={stage.id} name={name} fs1={stage.fs1} category={stage.category} text="Play" />
+          <PlayButton player={player} id={stage.id} name={name} fs1={fs1} category={stage.category} text="Play" />
+          {onSend && <button type="button" className="key" id="send" disabled={!fs1} onClick={() => onSend(stage.id, name, fs1!)}>Send</button>}
         </header>
         <div className="body">
           <div className="voice">
             <div className="tabs" role="group" aria-label="Parts">
               {parts.map((one, i) => <button key={i} type="button" disabled={!one} aria-pressed={i === at} onClick={() => setPart(i)}>Part {i + 1}</button>)}
             </div>
-            <div className="card"><Algorithm part={own} /></div>
+            <div className="card">{own ? <Algorithm part={own} /> : <p>Not converted yet</p>}</div>
           </div>
           <figure>
             <Ridges rows={view.spectra.fs1r} live={live} colours={GREEN} label={`Spectrum of ${name} on the FS1R`} />

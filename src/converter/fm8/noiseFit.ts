@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * X's noise as FS1R unvoiced operators.
  *

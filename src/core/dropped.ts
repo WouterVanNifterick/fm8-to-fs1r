@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** The presets among what was dropped or chosen: files, whole folders, and zips of them. */
 
 import { readZipEntries } from "../converter/synp/zip";

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Magnitude spectra of real frames of a power of two, two frames through one transform, the twiddles and the order kept.
  *

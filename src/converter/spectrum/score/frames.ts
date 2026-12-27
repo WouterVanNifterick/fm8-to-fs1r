@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A signal as the scorer reads it: one channel, band powers on a fixed hop.
  *

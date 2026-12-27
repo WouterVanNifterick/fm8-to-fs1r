@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** An FS1R performance on its own: 400 bytes and four voices, as the `.fs1` file and as an instrument takes it. */
 
 import { BULK_SIZE, PART_COUNT } from "./fs1v/address";

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FS1R unvoiced operator: the noise formant as the unit makes it.
  *

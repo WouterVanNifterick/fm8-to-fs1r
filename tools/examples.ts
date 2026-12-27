@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Makes the page's example sounds, all of our own, and what the page shows of them: `src/ui/examples.json`. With a folder,
  * also the presets themselves there.

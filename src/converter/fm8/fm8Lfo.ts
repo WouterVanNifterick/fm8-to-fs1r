@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's two LFOs: how fast they turn, how they come in, what wave they are, and what a depth does to a pitch, to
  * an operator's level and to Z's corner.

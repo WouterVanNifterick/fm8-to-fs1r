@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The forms, levels and Feedback of a conversion chosen by what all its parts make together.
  *

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import type { ReactNode } from "react";
 
 import type { PartView } from "../core/view";

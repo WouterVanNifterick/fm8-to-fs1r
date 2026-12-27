@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What FM8's Z does to a frequency: its two filters, their routing and their mix, as a response.
  *

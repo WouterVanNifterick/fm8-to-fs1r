@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What moves in an FM8 sound on one FS1R part: the pitch envelope, the LFOs on the pitch and the levels, the pitch
  * bend, and what the controllers do to all of it.

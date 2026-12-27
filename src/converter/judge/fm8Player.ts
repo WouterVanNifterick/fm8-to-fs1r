@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A whole dry FM8 note from the laws in `src`, in stereo, with what the operators, X and Z do on the way written down.
  *

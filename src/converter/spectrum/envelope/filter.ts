@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The FS1R's voice filter: what its bytes do to a frequency, and where its envelope moves its corner.
  *

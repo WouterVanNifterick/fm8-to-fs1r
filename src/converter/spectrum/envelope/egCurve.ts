@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The operator envelope in closed form: its segments, and its level at any sample without stepping to it.
  *

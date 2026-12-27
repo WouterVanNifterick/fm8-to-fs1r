@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * LFO1 on the pitch: what its bytes play, a control tick at a time as the firmware steps it, and the bytes for a
  * vibrato.

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 

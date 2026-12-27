@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What FM8's controllers do to the operators' levels on the FS1R's EG Bias: an operator that the wheel opens is down at
  * rest and comes up with it, and one that it closes goes the other way, so a wheel that fades from some operators to

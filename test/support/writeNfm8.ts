@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Writes FM8's preset layout for the tests, so they need none of Native Instruments' files: a default sound as a model,
  * the parameter block of a model, and the container around a block. Not part of the converter, which only reads.

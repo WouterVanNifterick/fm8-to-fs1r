@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * How loud a converted performance is, and the same performance louder or quieter (decision 20). FM8's
  * presets lie tens of dB apart, and an FS1R part at its own top is quiet: a set of them is brought to one loudness, the

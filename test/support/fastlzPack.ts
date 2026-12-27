@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * A FastLZ level 1 packer for the tests, so a synthetic preset is packed as a real one is. Greedy: at each byte it
  * looks up the last place the next three bytes were seen and copies from there when that is near enough, else the

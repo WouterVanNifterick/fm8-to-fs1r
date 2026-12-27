@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Shared logsin + window + envelope decode for one operator sample.
  *

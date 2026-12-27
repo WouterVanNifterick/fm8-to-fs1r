@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * `meta.json` of a `.synp` patch (spec/format.md, section 4): what the payload cannot say. Read from this
  * format's version 1, older members (an `author`, a category by name) taken as this version's; written in the spec's

@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * How far the FS1R's filter lifts a part's sound over what the part's bus holds.
  *

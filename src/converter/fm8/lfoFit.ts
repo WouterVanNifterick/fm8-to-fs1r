@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An FM8 LFO on one of the FS1R's: the wave nearest it, its speed and delay, and the depths for what it moves.
  *

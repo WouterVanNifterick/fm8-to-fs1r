@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** A few notes to hear a sound by, by the kind of sound it is. */
 
 import { RATE, type PlayedEvent } from "../engine/fs1r";

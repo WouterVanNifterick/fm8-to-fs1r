@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An FM8 preset as an FS1R performance: the bytes of a `.fs1`, and a report of what the performance holds, what
  * it holds only nearly and what it leaves out.

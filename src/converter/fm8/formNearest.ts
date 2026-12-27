@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The FS1R form, skirt and resonance whose harmonics are nearest some wanted ones, as `scripts/forms.ts` chooses them
  * for FM8's waveforms, for a spectrum that is only known when a preset is converted.

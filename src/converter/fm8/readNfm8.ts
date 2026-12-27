@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The reader: the bytes of a Native Instruments FM8 preset (`.nfm8`) in, the preset model or the reason it is not
  * one out. It also takes the state FM8 writes for a host, which is the same container with the preset as the

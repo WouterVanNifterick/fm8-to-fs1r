@@ -7,6 +7,9 @@ Converts presets of Native Instruments' FM8 (`.nfm8`) into performances for the 
 Drop presets, a folder or a zip on the page, and download them as one `.synpack`, which goes as it is into the library
 folder of [FSVR](https://github.com/musicastudio/FSVR), or onto its window. Nothing you drop leaves your computer.
 
+With a hardware FS1R on a MIDI interface, the page finds it over WebMIDI, sends it the patches you click and passes on what
+you play on a MIDI keyboard (`src/midi`).
+
 ## How it works
 
 1. `src/converter/fm8` reads the preset and works out FS1R settings from it: which operators go where in one of the

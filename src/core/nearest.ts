@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The version of a conversion that comes nearest to FM8. Some of the converter's choices are only settled by ear: which
  * parts get the FS1R's one formant sequence, whether a repeated stretch keeps its power or its loudness, and whether a

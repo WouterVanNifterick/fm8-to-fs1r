@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import type { View } from "../core/view";
 
 import data from "./examples.json";

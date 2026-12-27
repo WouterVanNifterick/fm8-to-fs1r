@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** FM8's 32 operator waveforms by number, as its own list names them. */
 export const FM8_WAVEFORMS = [
   "Sine",

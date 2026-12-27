@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * What the parts of a conversion hold at some moments of a note, by the bench's model of the FS1R's operators with
  * the envelopes standing where they are at the moment: whether a tone FM8 has is there already, and how near the

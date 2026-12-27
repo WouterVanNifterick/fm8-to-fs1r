@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's Low Cut and High Cut on its echoes, on the FS1R's delays and Chorus.
  *

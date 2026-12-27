@@ -1,7 +1,9 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** One FM8 preset, from the bytes of its file to a finished FS1R performance. */
 
 import { convertFm8 } from "../converter/fm8/convert";
 import { readNfm8 } from "../converter/fm8/readNfm8";
+import type { NiSoundInfo } from "../converter/fm8/container";
 import { creatorsOf, fs1rCategoryOf, tagsOf } from "../converter/fm8/soundInfo";
 import type { Fs1r } from "../engine/fs1r";
 
@@ -41,18 +43,26 @@ export interface ConvertRequest {
   progress?: (done: number) => void;
 }
 
+/** What a preset says of itself, null when it is not one. */
+export function readInfo(name: string, bytes: Uint8Array): PresetInfo | null {
+  const read = readNfm8(bytes);
+  return read.ok ? infoOf(read, name) : null;
+}
+
+const infoOf = ({ info }: { info?: NiSoundInfo | null }, name: string): PresetInfo => ({
+  name: info?.name.trim() || name,
+  creators: info ? creatorsOf(info) : [],
+  comment: info?.comment.trim() ?? "",
+  tags: info ? tagsOf(info.tags) : [],
+  category: (info && fs1rCategoryOf(info.tags)?.code) ?? null,
+});
+
 export function convertPreset(engine: Fs1r, { name, bytes, quick = false, progress = () => {} }: ConvertRequest): Outcome {
   const read = readNfm8(bytes);
   if (!read.ok) return { ok: false, reason: read.reason };
   progress(0.05);
   const category = read.info ? fs1rCategoryOf(read.info.tags) : null;
-  const info: PresetInfo = {
-    name: read.info?.name.trim() || name,
-    creators: read.info ? creatorsOf(read.info) : [],
-    comment: read.info?.comment.trim() ?? "",
-    tags: read.info ? tagsOf(read.info.tags) : [],
-    category: category?.code ?? null,
-  };
+  const info = infoOf(read, name);
   const options = { name, ...(category ? { category: category.value } : {}), ...(quick ? { refit: false } : {}) };
   let converted = convertFm8(read.preset, options);
   if (!converted.ok) return { ok: false, reason: converted.reason };

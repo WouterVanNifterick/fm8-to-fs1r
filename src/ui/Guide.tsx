@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { CONVERTED_BY } from "../core/pack";
@@ -29,7 +30,10 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         </section>
         <section>
           <h3>Play it on a real FS1R</h3>
-          <p>FSVR gets the presets into your hardware FS1R too. Load a preset, choose <b>Save &gt; Export to FS1R SysEx</b>, and send that file to the FS1R with a SysEx program such as MIDI-OX or SysEx Librarian. The FS1R plays it right away. Store it there if you want to keep it.</p>
+          <p>Connect the FS1R's MIDI IN and MIDI OUT to your computer and click <b>Connect FS1R</b>. The page finds the port. With <b>Send on select</b> on, each patch you click goes to the FS1R, and so does what you play on your MIDI keyboard. Program changes from the keyboard are left out, so the patch stays.</p>
+          <p>A sent patch replaces the one you are playing or editing on the FS1R. Nothing stored in its memory changes. To keep the patch, store it on the FS1R.</p>
+          <p>This needs Chrome, Edge or Firefox. On Windows, close other programs that use the same MIDI port.</p>
+          <p>You can also send them with FSVR. Load a preset there, choose <b>Save &gt; Export to FS1R SysEx</b>, and send that file with a SysEx program such as MIDI-OX or SysEx Librarian.</p>
         </section>
         <section>
           <h3>What gets converted</h3>

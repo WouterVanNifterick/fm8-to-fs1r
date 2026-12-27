@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * An operator's level against the key: the firmware's level scaling as a function of its bytes, and the bytes for
  * a slope that is wanted.

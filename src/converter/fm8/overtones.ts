@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Bands of overtones on operators of their own: what the FS1R's operators leave short of FM8's sound over
  * the partials they have. FM8's operators bend and feed each other harder the harder a key is struck, with a feedback

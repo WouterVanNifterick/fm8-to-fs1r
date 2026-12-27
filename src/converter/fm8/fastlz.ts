@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FastLZ level 1, the packing of the inner item of a Native Instruments sound file ("The preset").
  * Written from the format: FastLZ is Ariya Hidayat's (MIT), and none of its code is here.

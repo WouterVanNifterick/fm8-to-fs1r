@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * FM8's parameter block read into the preset model. The order is the one FM8's own reader and writer follow
  * ("The preset"): header, corner names, globals, morphed

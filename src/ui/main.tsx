@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 import "@fontsource-variable/doto/wght.css";
 import "@fontsource-variable/saira/wdth.css";
 import "./styles.css";

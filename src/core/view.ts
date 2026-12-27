@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** What the page draws of a preset and of its conversion: FM8's matrix, the FS1R's algorithms, and the spectrum of a note of both. */
 
 import { readNfm8 } from "../converter/fm8/readNfm8";
@@ -31,8 +32,9 @@ export interface PartView {
 export type Ridges = number[][];
 export interface View {
   fm8: Fm8View;
-  fs1r: { parts: (PartView | null)[]; sequence: boolean };
-  spectra: { fm8: Ridges; fs1r: Ridges };
+  /** Null until it is converted. */
+  fs1r: { parts: (PartView | null)[]; sequence: boolean } | null;
+  spectra: { fm8: Ridges; fs1r: Ridges | null };
 }
 
 const ROWS = 30;
@@ -82,21 +84,25 @@ function ridges(sound: Heard): Ridges {
   });
 }
 
-export function viewOf(engine: Fs1r, preset: Uint8Array, fs1: Uint8Array): View {
+export function viewOf(engine: Fs1r, preset: Uint8Array, fs1: Uint8Array | null): View {
   const read = readNfm8(preset);
-  const { patch } = readFs1(fs1);
-  if (!read.ok || !patch) throw new Error("nothing to draw");
+  if (!read.ok) throw new Error("nothing to draw");
   const note = { pitch: 48, velocity: 100 };
+  const fm8 = fm8View(read.preset);
+  const before = ridges(playFm8(read.preset, { ...note, seconds: SECONDS, keyOffSeconds: 1.8, seed: 1 }));
+  if (!fs1) return { fm8, fs1r: null, spectra: { fm8: before, fs1r: null } };
+  const { patch } = readFs1(fs1);
+  if (!patch) throw new Error("nothing to draw");
   const starts = 512;
   const { left, right } = engine.play({ fs1, events: [{ at: starts, bytes: [0x90, note.pitch, note.velocity] }, { at: starts + Math.round(1.8 * RATE), bytes: [0x80, note.pitch, 0] }], samples: starts + Math.round(SECONDS * RATE), effects: false });
   return {
-    fm8: fm8View(read.preset),
+    fm8,
     fs1r: {
       parts: patch.voices.map((voice, part) => (partIsOff(patch.performance, part) ? null : partView(voice, (patch.performance[FILTER_SWITCH + 52 * part]! & 1) === 1))),
       sequence: patch.fseq !== undefined,
     },
     spectra: {
-      fm8: ridges(playFm8(read.preset, { ...note, seconds: SECONDS, keyOffSeconds: 1.8, seed: 1 })),
+      fm8: before,
       fs1r: ridges({ left: left.subarray(starts), right: right.subarray(starts) }),
     },
   };

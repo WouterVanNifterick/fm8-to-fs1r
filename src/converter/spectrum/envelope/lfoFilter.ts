@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * The two LFOs on a voice's filter: how far they move the cutoff, in Cutoff bytes, which are a semitone each to the
  * ear of the filter (169 words of the cutoff for both), and LFO2's rate and phase.

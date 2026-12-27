@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /**
  * Two of the FS1R's filters side by side nearest Z's whole response, and where each has to stand as Z's corner moves.
  *

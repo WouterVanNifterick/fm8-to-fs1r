@@ -1,3 +1,4 @@
+// FM8 to FS1R, by Wouter van Nifterick
 /** The FS1R as FSVR plays it, compiled for the browser (`engine/player.cpp`): a performance and some notes in, sound out. */
 
 export interface Sound {
