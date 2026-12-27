@@ -6,14 +6,17 @@ import { Fs1r, RATE } from "../engine/fs1r";
 
 import { convertPreset, type Outcome } from "./convertPreset";
 import { phraseOf } from "./phrase";
+import { viewOf, type View } from "./view";
 
 export type Asked =
   | { id: number; ask: "convert"; name: string; bytes: Uint8Array; quick: boolean }
+  | { id: number; ask: "view"; preset: Uint8Array; fs1: Uint8Array }
   | { id: number; ask: "play"; fs1: Uint8Array; category: string | null };
 export type Told =
   | { id: number; told: "progress"; done: number }
   | { id: number; told: "converted"; outcome: Outcome }
   | { id: number; told: "played"; left: Float32Array; right: Float32Array; rate: number }
+  | { id: number; told: "viewed"; view: View }
   | { id: number; told: "failed"; reason: string };
 
 const engine = fetch(wasmUrl)
@@ -36,6 +39,7 @@ onmessage = async ({ data }: MessageEvent<Asked>) => {
       tell({ id, told: "converted", outcome });
       return;
     }
+    if (data.ask === "view") return tell({ id, told: "viewed", view: viewOf(fs1r, data.preset, data.fs1) });
     const { events, seconds } = phraseOf(data.category);
     const { left, right } = fs1r.play({ fs1: data.fs1, events, samples: Math.round(seconds * RATE), effects: true });
     tell({ id, told: "played", left, right, rate: RATE }, [left.buffer, right.buffer]);

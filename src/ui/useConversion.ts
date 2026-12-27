@@ -3,13 +3,22 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ConvertedPreset } from "../core/convertPreset";
 import type { PresetFile } from "../core/dropped";
 import { Pool } from "../core/pool";
+import type { View } from "../core/view";
 
 export type Item = {
   id: number;
   path: string;
   /** The file's name without its folders and extension. */
   name: string;
+  /** The preset itself, to draw it when somebody looks. */
+  bytes: Uint8Array;
 } & ({ state: "waiting" } | { state: "converting"; done: number; since: number; quick: boolean } | { state: "done"; made: ConvertedPreset } | { state: "refused"; reason: string });
+
+export interface Played {
+  left: Float32Array;
+  right: Float32Array;
+  rate: number;
+}
 
 export interface Conversion {
   items: Item[];
@@ -20,7 +29,8 @@ export interface Conversion {
   add(files: readonly PresetFile[], quick: boolean): void;
   stop(): void;
   clear(): void;
-  play(item: Item): Promise<{ left: Float32Array; right: Float32Array; rate: number }>;
+  play(fs1: Uint8Array, category: string | null): Promise<Played>;
+  view(item: Item): Promise<View>;
 }
 
 /** The first stage of a conversion is one long step that says nothing until it is over: up to there the time tells, by how long it usually takes. */
@@ -49,7 +59,7 @@ export function useConversion(): Conversion {
     const fresh = files.map(({ path, bytes }) => ({ id: next.current++, path, bytes, name: path.slice(path.lastIndexOf("/") + 1).replace(/\.nfm8$/i, "") }));
     setItems((all) => {
       if (all.every(over)) run.current = { at: Date.now(), from: all.length };
-      return [...all, ...fresh.map(({ id, path, name }) => ({ id, path, name, state: "waiting" as const }))];
+      return [...all, ...fresh.map((one) => ({ ...one, state: "waiting" as const }))];
     });
     for (const { id, name, bytes } of fresh) {
       let said = 0;
@@ -58,9 +68,9 @@ export function useConversion(): Conversion {
           // A few steps an item are enough to see it move.
           if (done - said < 0.04 && said > 0) return;
           said = done;
-          put(id, (item) => ({ id, path: item.path, name, state: "converting", done, since: Date.now(), quick }));
+          put(id, (item) => ({ id, path: item.path, name, bytes, state: "converting", done, since: Date.now(), quick }));
         })
-        .then((outcome) => put(id, (item) => (outcome.ok ? { id, path: item.path, name, state: "done", made: outcome } : { id, path: item.path, name, state: "refused", reason: outcome.reason })));
+        .then((outcome) => put(id, (item) => (outcome.ok ? { id, path: item.path, name, bytes, state: "done", made: outcome } : { id, path: item.path, name, bytes, state: "refused", reason: outcome.reason })));
     }
   }, [put]);
 
@@ -72,10 +82,8 @@ export function useConversion(): Conversion {
     // What was stopped still answers; its items are gone by then.
     setItems([]);
   }, []);
-  const play = useCallback((item: Item) => {
-    if (item.state !== "done") return Promise.reject(new Error("not converted yet"));
-    return pool.current!.play(item.made.fs1, item.made.info.category);
-  }, []);
+  const play = useCallback((fs1: Uint8Array, category: string | null) => pool.current!.play(fs1, category), []);
+  const view = useCallback((item: Item) => (item.state === "done" ? pool.current!.view(item.bytes, item.made.fs1) : Promise.reject(new Error("not converted yet"))), []);
 
   const amount = items.reduce((sum, item) => sum + doneOf(item), 0);
   const running = items.some((item) => !over(item));
@@ -93,5 +101,5 @@ export function useConversion(): Conversion {
   const { at, from } = run.current;
   const [since, made] = [(Date.now() - at) / 1000, amount - from];
   const secondsLeft = running && since > 8 && made > 0.5 ? ((items.length - amount) * since) / made : null;
-  return { items, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, stop, clear, play };
+  return { items, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, stop, clear, play, view };
 }

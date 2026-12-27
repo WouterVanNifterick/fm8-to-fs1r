@@ -1,6 +1,7 @@
 /** The workers: a preset each, the next one when it is done. */
 
 import type { Outcome } from "./convertPreset";
+import type { View } from "./view";
 import type { Asked, Told } from "./worker";
 
 type Without<T> = T extends unknown ? Omit<T, "id"> : never;
@@ -32,6 +33,13 @@ export class Pool {
     const told = await this.ask({ ask: "play", fs1, category }, { first: true });
     if (told.told !== "played") throw new Error(told.told === "failed" ? told.reason : "it stopped");
     return told;
+  }
+
+  /** What the page draws of a preset. */
+  async view(preset: Uint8Array, fs1: Uint8Array): Promise<View> {
+    const told = await this.ask({ ask: "view", preset, fs1 }, { first: true });
+    if (told.told !== "viewed") throw new Error(told.told === "failed" ? told.reason : "it stopped");
+    return told.view;
   }
 
   /** Everything stops, also what is half done. */

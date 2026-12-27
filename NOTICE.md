@@ -18,5 +18,6 @@ firmware program, preset or formant sequence of Yamaha's is here.
 **synp, MIT.** `src/converter/synp` is from [synp](https://github.com/WouterVanNifterick/synp), the patch file format, by
 Wouter van Nifterick.
 
-**Archivo**, the typeface, by Omnibus-Type, SIL Open Font License 1.1, from the `@fontsource-variable/archivo` package.
+**Saira**, by Omnibus-Type, and **Doto**, by Oliver Lalan, the typefaces, SIL Open Font License 1.1, from the `@fontsource-variable`
+packages. `src/ui/fsvr-browser.webp` is a picture of FSVR.
 **React**, MIT.

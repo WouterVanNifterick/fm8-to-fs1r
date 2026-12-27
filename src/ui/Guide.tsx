@@ -1,0 +1,67 @@
+import { useEffect, useRef, type ReactNode } from "react";
+
+import { CONVERTED_BY } from "../core/pack";
+
+import browser from "./fsvr-browser.webp";
+
+export const SOURCE = "https://github.com/WouterVanNifterick/fm8-to-fs1r";
+
+export function Guide({ open, onClose }: { open: boolean; onClose(): void }): ReactNode {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open && !dialog.current!.open) dialog.current!.showModal();
+    if (!open) dialog.current!.close();
+  }, [open]);
+  return (
+    <dialog ref={dialog} className="guide" aria-labelledby="guide-title" onClose={onClose} onClick={({ target }) => { if (target === dialog.current) onClose(); }}>
+      <div className="page">
+        <header>
+          <h2 id="guide-title">Guide</h2>
+          <button type="button" onClick={onClose}>Close</button>
+        </header>
+        <section>
+          <h3>Open the pack in FSVR</h3>
+          <p>Drag the .synpack from your downloads onto the FSVR window. It shows up as a new bank in the browser. Click a preset to load it.</p>
+          <figure>
+            <img src={browser} width={1514} height={923} alt="FSVR's browser with the bank FM8 Examples open: six performances, their designer and tags" loading="lazy" />
+          </figure>
+          <p>FSVR 0.8.5 and older can't open packs. Get the <a href="https://github.com/musicastudio/FSVR/releases/tag/nightly">nightly build</a> until the next release is out.</p>
+        </section>
+        <section>
+          <h3>Play it on a real FS1R</h3>
+          <p>FSVR gets the presets into your hardware FS1R too. Load a preset, choose <b>Save &gt; Export to FS1R SysEx</b>, and send that file to the FS1R with a SysEx program such as MIDI-OX or SysEx Librarian. The FS1R plays it right away. Store it there if you want to keep it.</p>
+        </section>
+        <section>
+          <h3>What gets converted</h3>
+          <ul>
+            <li>Operators, matrix, ratios and waveforms</li>
+            <li>Envelopes, key scaling and velocity</li>
+            <li>The noise and filter operators, X and Z</li>
+            <li>LFOs, pitch envelope, unison and portamento</li>
+            <li>Mod wheel, breath, aftertouch and the other controllers</li>
+            <li>Effects, with the nearest ones the FS1R has</li>
+          </ul>
+          <p>An FM8 sound can use any routing between its operators. The FS1R has 88 fixed algorithms of eight operators. If a sound doesn't fit in one, it is spread over up to four parts. The arpeggiator is left out, because the FS1R has none.</p>
+        </section>
+        <section>
+          <h3>Best or Quick</h3>
+          <p>Best makes several versions of a preset, plays them next to the FM8 sound and keeps the closest one. That takes about half a minute. Quick makes one version in a few seconds. Fine for a first listen, but further from the original.</p>
+          <p>Presets marked Approximate use something the FS1R can't do the same way. The list says what, and the notes in each converted preset say more.</p>
+        </section>
+        <section>
+          <h3>Files that don't work</h3>
+          <p>FM7 files and SysEx can't be read. Open them in FM8 and save them as .nfm8 first. FM8 presets that only process outside sound have nothing to convert.</p>
+        </section>
+        <section>
+          <h3>Your files</h3>
+          <p>The conversion runs on your own computer, in the browser. No presets are uploaded.</p>
+        </section>
+        <section className="small">
+          <h3>About</h3>
+          <p>Made by {CONVERTED_BY}. The FS1R sound comes from <a href="https://github.com/musicastudio/FSVR">FSVR</a> by musica.studio. The <a href={SOURCE}>source code</a> is free software under the GPL-3.0.</p>
+          <p>Not made or endorsed by Native Instruments or Yamaha. FM8 is a trademark of Native Instruments, FS1R of Yamaha. Only share converted packs if the presets are yours to share.</p>
+        </section>
+      </div>
+    </dialog>
+  );
+}

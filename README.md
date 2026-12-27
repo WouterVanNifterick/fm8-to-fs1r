@@ -5,8 +5,7 @@ Converts presets of Native Instruments' FM8 (`.nfm8`) into performances for the 
 **https://woutervannifterick.github.io/fm8-to-fs1r/**
 
 Drop presets, a folder or a zip on the page, and download them as one `.synpack`, which goes as it is into the library
-folder of [FSVR](https://github.com/musicastudio/FSVR). The pack is a zip; each patch in it has a `patch.syx` with plain
-FS1R bulk dumps. Nothing you drop leaves your computer.
+folder of [FSVR](https://github.com/musicastudio/FSVR), or onto its window. Nothing you drop leaves your computer.
 
 ## How it works
 

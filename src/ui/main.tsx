@@ -1,4 +1,5 @@
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/doto/wght.css";
+import "@fontsource-variable/saira/wdth.css";
 import "./styles.css";
 
 import { StrictMode } from "react";
