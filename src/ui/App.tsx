@@ -12,6 +12,7 @@ import { EXAMPLES, exampleView } from "./examples";
 import { FrontPanel } from "./FrontPanel";
 import { Guide, SOURCE } from "./Guide";
 import { isTyping, Keys } from "./Keys";
+import { Progress } from "./Progress";
 import { apartText, canShow, categoryOf, designerOf, nameOf, Results } from "./Results";
 import { Start, Steps } from "./Start";
 import { doneOf, useConversion, type Item } from "./useConversion";
@@ -217,18 +218,12 @@ export function App(): ReactNode {
   const sendThis = sends && patch ? () => sendItem(item) : null;
   const step = !busy || adding ? 0 : running ? 1 : made.length > 0 && downloaded === made.length ? 3 : 2;
   return (
-    <div className={over ? "app over" : "app"}>
+    <div className="app">
       <header className="top">
         <div className="name">
           <h1><span>FM8</span> to <span>FS1R</span></h1>
           <p>by {CONVERTED_BY}</p>
         </div>
-        <div className="lcd" role="status">
-          <b>{over ? "Let go to convert" : !busy ? "Drop FM8 presets here" : running ? `Converting ${percent}%` : failed > 0 ? `${made.length} converted, ${failed} failed` : `${made.length} converted`}</b>
-          <span>{!busy ? "Files, folders or a zip" : running ? `${made.length} of ${items.length} done${secondsLeft === null ? "" : `, ${timeOf(secondsLeft)} left`}` : made.length > 0 ? "Ready to download" : "Nothing to download"}</span>
-          {running && <i role="progressbar" aria-label="Converted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ width: `${100 * share}%` }} />}
-        </div>
-        {busy && !adding && <button type="button" className="key" id="add" onClick={() => setAdding(true)}>Add presets</button>}
         <nav>
           <button type="button" className="quiet" onClick={() => setGuide(true)}>Guide</button>
           <a className="quiet" href={SOURCE}>Source</a>
@@ -239,6 +234,7 @@ export function App(): ReactNode {
       </header>
 
       <main className="library" aria-label="Presets">
+        {over && <div className="drop" role="status"><b>Let go to convert</b><span>Presets, folders or a zip</span></div>}
         <Steps at={step}>
           {step === 1 ? (made.length > 0 ? "You can already play the ones that are done." : "The first ones are on their way.")
             : step === 3 ? <>Drag the pack from your downloads onto FSVR. <button type="button" className="link" onClick={() => setGuide(true)}>Show me</button></>
@@ -246,19 +242,28 @@ export function App(): ReactNode {
             : null}
         </Steps>
         {step === 0 && <Start quick={quick} onQuick={setQuick} onFiles={() => files.current!.click()} onFolder={() => folder.current!.click()} onClose={busy ? () => setAdding(false) : null} />}
-        {!busy && <h2 className="hint">Examples to try</h2>}
-        <Results items={listed} shown={item.id} onShow={pick} plays={sound.phrase === null ? null : Number(sound.phrase)} onPlay={playItem} onSend={sends ? sendItem : null} sent={sent && { id: Number(sent.id), done: sent.failed ? "failed" : sent.done }} onRemove={busy ? removeItem : null} steps={steps} noun={busy ? "preset" : "example"} />
-        {busy && (
-          <form className="pack" onSubmit={(event) => { event.preventDefault(); void download(); }}>
-            <input id="title" aria-label="Pack name" value={title} placeholder={DEFAULT_TITLE} maxLength={60} onChange={({ target }) => setTitle(target.value)} />
-            <button className={running ? "key" : "key main"} disabled={made.length === 0 || packing !== null}>
-              {packing !== null ? `Packing ${Math.floor(100 * packing)}%` : running ? `Download ${made.length} so far` : "Download .synpack"}
-            </button>
+        {busy && !adding && (
+          <Progress
+            items={items} share={share}
+            says={running ? `Converting ${percent}%` : `${made.length} converted${failed > 0 ? `, ${failed} failed` : ""}`}
+            left={running ? `${made.length} of ${items.length}${secondsLeft === null ? "" : `, ${timeOf(secondsLeft)} left`}` : ""}
+          >
             {running ? <button type="button" className="quiet" onClick={conversion.stop}>Stop</button> : stopped && <button type="button" className="quiet" onClick={conversion.resume}>Continue</button>}
+            <button type="button" className="quiet" id="add" onClick={() => setAdding(true)}>Add presets</button>
             <button type="button" className="quiet" id="clear" onClick={() => {
               const all = `${items.length} ${items.length === 1 ? "preset" : "presets"}`;
               setQuestion({ title: "Clear the list?", text: `${all} will go off this list${made.length > 0 && downloaded < made.length ? ", and you haven't downloaded what is converted" : ""}. Your FM8 files stay.`, yes: "Clear list", go: () => takeOff(items.map((one) => one.id), `Cleared ${all}.`) });
             }}>Clear list</button>
+          </Progress>
+        )}
+        {!busy && <h2 className="hint">Examples to try</h2>}
+        <Results items={listed} shown={item.id} onShow={pick} plays={sound.phrase === null ? null : Number(sound.phrase)} onPlay={playItem} onSend={sends ? sendItem : null} sent={sent && { id: Number(sent.id), done: sent.failed ? "failed" : sent.done }} onRemove={busy ? removeItem : null} steps={steps} noun="preset" filters={busy} />
+        {busy && (
+          <form className="pack" onSubmit={(event) => { event.preventDefault(); void download(); }}>
+            <input id="title" aria-label="Pack name" value={title} placeholder={DEFAULT_TITLE} maxLength={60} onChange={({ target }) => setTitle(target.value)} />
+            <button className={running ? "key" : "key main"} disabled={made.length === 0 || packing !== null}>
+              {packing !== null ? `Packing ${Math.floor(100 * packing)}%` : running ? (made.length > 0 ? `Download ${made.length} so far` : "Download") : "Download .synpack"}
+            </button>
           </form>
         )}
       </main>

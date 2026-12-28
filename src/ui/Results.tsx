@@ -52,9 +52,11 @@ export interface ResultsProps {
   steps: Ref<(by: number) => void>;
   /** What the list is of. */
   noun: string;
+  /** Has the search and the filters. */
+  filters: boolean;
 }
 
-export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onRemove, steps, noun }: ResultsProps): ReactNode {
+export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onRemove, steps, noun, filters }: ResultsProps): ReactNode {
   const [text, setText] = useState("");
   const [category, setCategory] = useState("");
   const [designer, setDesigner] = useState("");
@@ -119,14 +121,14 @@ export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onR
 
   return (
     <div className="browser">
-      <div className="filters">
+      {filters && <div className="filters">
         <input type="search" id="search" placeholder={`Search ${items.length} ${noun}${items.length === 1 ? "" : "s"}`} aria-label="Search by name, designer or tag" value={text} onChange={({ target }) => setText(target.value)} />
         <select id="category" aria-label="Category" value={category} onChange={({ target }) => setCategory(target.value)}><option value="">Category</option>{categories.map((one) => <option key={one}>{one}</option>)}</select>
         <select id="designer" aria-label="Designer" value={designer} onChange={({ target }) => setDesigner(target.value)}><option value="">Designer</option>{designers.map((one) => <option key={one}>{one}</option>)}</select>
         <select id="show" aria-label="Show" value={show} onChange={({ target }) => setShow(target.value)}>{Object.keys(SHOWS).map((one) => <option key={one}>{one}</option>)}</select>
         {filtered && <span className="count">{listed.length} of {items.length}</span>}
         {filtered && <button type="button" className="link" onClick={clear}>Reset</button>}
-      </div>
+      </div>}
       <div className="scroll">
         <div className="heads" role="group" aria-label="Sort by">
           {(Object.keys(SORTS) as Sort[]).map((key) => (

@@ -73,7 +73,7 @@ export function Start({ quick, onQuick, onFiles, onFolder, onClose }: StartProps
         </fieldset>
         <span>{quick ? "± 3 s each" : "± 30 s each"}</span>
       </div>
-      <p className="small">Or drop files, folders or a zip anywhere on the page. The browser may ask to upload a folder, but nothing leaves your computer.</p>
+      <p className="small"><b>Or drop files, folders or a zip anywhere on this page.</b> The browser may ask to upload a folder, but nothing leaves your computer.</p>
     </section>
   );
 }

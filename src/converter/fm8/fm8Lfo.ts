@@ -24,12 +24,16 @@ export interface Fm8LfoSetting {
   invert: boolean;
 }
 
-/** LFO 1 or 2 of a preset, or null where it is off. */
+/**
+ * LFO 1 or 2 of a preset, or null where it is off. Bladewalker of the factory's has waveform 33, past the last:
+ * FM8 reads a sound buffer behind its waveforms there, which is no wave to translate, so that LFO is off too.
+ */
 export function fm8Lfo(preset: Fm8Preset, n: 1 | 2): Fm8LfoSetting | null {
   const g = preset.globals;
-  if (g[`lfo${n}On`] === 0) return null;
+  const waveform = Math.round(g[`lfo${n}Waveform`]);
+  if (g[`lfo${n}On`] === 0 || waveform < 0 || waveform > FM8_LFO_RANDOM) return null;
   return {
-    waveform: Math.round(g[`lfo${n}Waveform`]),
+    waveform,
     rate: g[`lfo${n}Rate`],
     delay: g[`lfo${n}DelayTime`],
     keySync: g[`lfo${n}KeySync`] !== 0,
