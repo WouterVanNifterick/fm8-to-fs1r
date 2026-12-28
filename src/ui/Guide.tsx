@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { CONVERTED_BY } from "../core/pack";
 
 import browser from "./fsvr-browser.webp";
+import { COUNTS } from "./count";
 
 export const SOURCE = "https://github.com/WouterVanNifterick/fm8-to-fs1r";
 
@@ -36,7 +37,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         </section>
         <section>
           <h3>Play it on a real FS1R</h3>
-          <p>Connect the FS1R's MIDI IN and MIDI OUT to your computer. The page looks for it when it opens and plays on it when it is there. <b>This page</b> at the bottom switches back to the sound of the page. The first time you play a patch it is sent, which takes a moment. Until it has arrived, you hear the page. Every row in the list has a <b>Send</b> button when you point at it. With <b>Send on select</b> on, each patch you select is sent at once. Program changes from your keyboard are left out, so the patch stays.</p>
+          <p>Connect the FS1R's MIDI IN and MIDI OUT to your computer. The page looks for it when it opens and plays on it when it is there. <b>This page</b> at the bottom switches back to the sound of the page. The first time you play a patch it is sent, which takes a moment. Until it has arrived, you hear the page. With <b>Send on select</b> on, each patch you select is sent at once. With it off, every row in the list has a <b>Send</b> button when you point at it. Program changes from your keyboard are left out, so the patch stays.</p>
           <p>A sent patch replaces the one you are playing or editing on the FS1R. Nothing stored in its memory changes. To keep the patch, store it on the FS1R.</p>
           <p>This needs Chrome, Edge or Firefox. On Windows, close other programs that use the same MIDI port.</p>
           <p>You can also send them with FSVR. Load a preset there, choose <b>Save &gt; Export to FS1R SysEx</b>, and send that file with a SysEx program such as MIDI-OX or SysEx Librarian.</p>
@@ -62,7 +63,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         <section>
           <h3>Best or Quick</h3>
           <p>Best makes several versions of a preset, plays them next to the FM8 sound and keeps the closest one. That takes about half a minute. Quick makes one version in a few seconds. Fine for a first listen, but further from the original.</p>
-          <p>Presets marked Approximate use something the FS1R can't do the same way. Scroll down to What differs to see what.</p>
+          <p>Presets marked Approximate use something the FS1R can't do the same way. Open <b>What differs</b> to see what.</p>
         </section>
         <section>
           <h3>Files that don't work</h3>
@@ -71,6 +72,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         <section>
           <h3>Your files</h3>
           <p>The conversion runs on your own computer, in the browser. No presets are uploaded.</p>
+          {COUNTS && <p>Visits, conversions and downloads are counted with <a href="https://www.goatcounter.com">GoatCounter</a>, without cookies. It only gets how many presets, not their names.</p>}
         </section>
         <section className="small">
           <h3>About</h3>

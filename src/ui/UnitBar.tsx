@@ -22,7 +22,7 @@ export function UnitBar({ hardware }: { hardware: Hardware }): ReactNode {
       </p>
       {ready && units.length > 1 && <select aria-label="Which FS1R" value={units.indexOf(unit)} onChange={({ target }) => hardware.use(units[Number(target.value)]!)}>{units.map((one, i) => <option key={one.output.id} value={i}>{portOf(one)}</option>)}</select>}
       {state === "missing" && hardware.outputs.length > 0 && (byHand ? <ByHand hardware={hardware} /> : <button type="button" className="link" onClick={() => setByHand(true)}>Set port</button>)}
-      {plays && inputs.length > 0 && (
+      {plays && inputs.length > 1 && (
         <select id="play-from" aria-label="Play from" title="What you play from" value={hardware.from} onChange={({ target }) => hardware.playFrom(target.value)}>
           <option value="all">All MIDI inputs</option>
           {inputs.map((input) => <option key={input.id} value={input.id}>{input.name}</option>)}
@@ -35,7 +35,7 @@ export function UnitBar({ hardware }: { hardware: Hardware }): ReactNode {
         <label title="This page plays"><input type="radio" name="plays-on" id="on-page" checked={!onUnit} onChange={() => hardware.setPlaysOn("page")} /><span>This page</span></label>
       </fieldset>
       {ready && <label className="switch"><input type="checkbox" id="auto" checked={hardware.auto} onChange={({ target }) => hardware.setAuto(target.checked)} /><span />Send on select</label>}
-      {plays && <button type="button" className="again" aria-label="Search again" title="Search again" onClick={hardware.connect}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M14.5 2v4h-4" /></svg></button>}
+      {state === "missing" && <button type="button" className="again" aria-label="Search again" title="Search again" onClick={hardware.connect}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M14.5 2v4h-4" /></svg></button>}
       {(state === "off" || state === "refused") && <button type="button" className="key" id="connect" onClick={hardware.connect}>Connect MIDI</button>}
     </section>
   );

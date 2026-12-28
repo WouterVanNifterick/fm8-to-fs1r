@@ -50,27 +50,25 @@ export interface ResultsProps {
   onRemove: ((id: number, next: number | null) => void) | null;
   /** Goes to the one before or after in the list as it is sorted and filtered. */
   steps: Ref<(by: number) => void>;
-  /** What the list is of. */
-  noun: string;
-  /** Has the search and the filters. */
+  /** Selecting sends already: a row then only says what became of it. */
+  quiet: boolean;
+  /** Has the search and the filters: a short list needs none. */
   filters: boolean;
 }
 
-export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onRemove, steps, noun, filters }: ResultsProps): ReactNode {
+export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onRemove, steps, quiet, filters }: ResultsProps): ReactNode {
   const [text, setText] = useState("");
   const [category, setCategory] = useState("");
-  const [designer, setDesigner] = useState("");
   const [show, setShow] = useState("All presets");
   const [sort, setSort] = useState<{ by: Sort; down: boolean }>({ by: "name", down: false });
   const words = useDeferredValue(text).toLowerCase().split(/\s+/).filter(Boolean);
   const choices = (of: (item: Item) => string[]): string[] => [...new Set(items.flatMap(of))].filter(Boolean).sort(natural.compare);
   const categories = useMemo(() => choices((item) => [categoryOf(item)]), [items]);
-  const designers = useMemo(() => choices((item) => item.info?.creators ?? []), [items]);
   const wanted = words.join(" ");
   const listed = useMemo(() => {
     const { by } = SORTS[sort.by];
     return items
-      .filter((item) => (!category || categoryOf(item) === category) && (!designer || (item.info?.creators.includes(designer) ?? false)) && SHOWS[show]!(item))
+      .filter((item) => (!category || categoryOf(item) === category) && SHOWS[show]!(item))
       .filter((item) => {
         if (words.length === 0) return true;
         const all = [nameOf(item), designerOf(item), categoryOf(item), item.path, ...(item.info?.tags ?? [])].join(" ").toLowerCase();
@@ -82,9 +80,9 @@ export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onR
         if (!x || !y) return x ? -1 : y ? 1 : natural.compare(nameOf(a), nameOf(b));
         return (sort.down ? -1 : 1) * natural.compare(x, y) || natural.compare(nameOf(a), nameOf(b)) || a.id - b.id;
       });
-  }, [items, wanted, category, designer, show, sort]);
-  const filtered = wanted !== "" || category !== "" || designer !== "" || show !== "All presets";
-  const clear = (): void => { setText(""); setCategory(""); setDesigner(""); setShow("All presets"); };
+  }, [items, wanted, category, show, sort]);
+  const filtered = wanted !== "" || category !== "" || show !== "All presets";
+  const clear = (): void => { setText(""); setCategory(""); setShow("All presets"); };
 
   const list = useRef<HTMLUListElement>(null);
   /** The row it goes to, which is shown and brought into view. */
@@ -121,10 +119,9 @@ export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onR
 
   return (
     <div className="browser">
-      {filters && <div className="filters">
-        <input type="search" id="search" placeholder={`Search ${items.length} ${noun}${items.length === 1 ? "" : "s"}`} aria-label="Search by name, designer or tag" value={text} onChange={({ target }) => setText(target.value)} />
+      {(filters || filtered) && <div className="filters">
+        <input type="search" id="search" placeholder="Search name, designer or tag" aria-label="Search by name, designer or tag" value={text} onChange={({ target }) => setText(target.value)} />
         <select id="category" aria-label="Category" value={category} onChange={({ target }) => setCategory(target.value)}><option value="">Category</option>{categories.map((one) => <option key={one}>{one}</option>)}</select>
-        <select id="designer" aria-label="Designer" value={designer} onChange={({ target }) => setDesigner(target.value)}><option value="">Designer</option>{designers.map((one) => <option key={one}>{one}</option>)}</select>
         <select id="show" aria-label="Show" value={show} onChange={({ target }) => setShow(target.value)}>{Object.keys(SHOWS).map((one) => <option key={one}>{one}</option>)}</select>
         {filtered && <span className="count">{listed.length} of {items.length}</span>}
         {filtered && <button type="button" className="link" onClick={clear}>Reset</button>}
@@ -136,7 +133,7 @@ export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onR
           ))}
         </div>
         <ul className="results" ref={list} onKeyDown={step}>
-          {listed.map((item) => <Row key={item.id} item={item} shown={item.id === shown} onShow={onShow} playing={plays === item.id} onPlay={onPlay} done={doneOf(item)} onSend={onSend} sent={sent?.id === item.id ? sent.done : null} onRemove={onRemove && removeOne} />)}
+          {listed.map((item) => <Row key={item.id} item={item} shown={item.id === shown} onShow={onShow} playing={plays === item.id} onPlay={onPlay} done={doneOf(item)} onSend={onSend} quiet={quiet} sent={sent?.id === item.id ? sent.done : null} onRemove={onRemove && removeOne} />)}
         </ul>
         {listed.length === 0 && <p className="empty">Nothing matches. <button type="button" className="link" onClick={clear}>Show all</button></p>}
       </div>
@@ -144,7 +141,7 @@ export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onR
   );
 }
 
-interface RowProps extends Pick<ResultsProps, "onShow" | "onPlay" | "onSend"> {
+interface RowProps extends Pick<ResultsProps, "onShow" | "onPlay" | "onSend" | "quiet"> {
   item: Item;
   shown: boolean;
   playing: boolean;
@@ -154,7 +151,7 @@ interface RowProps extends Pick<ResultsProps, "onShow" | "onPlay" | "onSend"> {
 }
 
 /** Thousands of rows with a few that change: one draws again only for what is its own. */
-const Row = memo(function Row({ item, shown, onShow, playing, onPlay, done, onSend, sent, onRemove }: RowProps): ReactNode {
+const Row = memo(function Row({ item, shown, onShow, playing, onPlay, done, onSend, quiet, sent, onRemove }: RowProps): ReactNode {
   const ready = item.state === "done";
   return (
     <li
@@ -171,13 +168,13 @@ const Row = memo(function Row({ item, shown, onShow, playing, onPlay, done, onSe
       <span className="designer">{designerOf(item)}</span>
       <span className="state">{ready ? <><Thumb look={item.made.look} />{apartText(item.made)}</> : item.state === "waiting" ? "Waiting" : item.state === "converting" ? `${Math.floor(100 * done)}%` : item.reason === "stopped" ? "Stopped" : "Not converted"}</span>
       <span className={sent === null ? "acts" : "acts sent"}>
-        {onSend && ready && <button type="button" className="send" aria-label={`Send ${nameOf(item)} to the FS1R`} onClick={() => onSend(item)}>{typeof sent === "number" && sent < 1 && <i style={{ width: `${100 * sent}%` }} />}<span>{sent === null ? "Send" : sent === "failed" ? "Try again" : sent < 1 ? `${Math.floor(100 * sent)}%` : "Sent"}</span></button>}
+        {onSend && ready && (!quiet || sent !== null) && <button type="button" className="send" aria-label={`Send ${nameOf(item)} to the FS1R`} onClick={() => onSend(item)}>{typeof sent === "number" && sent < 1 && <i style={{ width: `${100 * sent}%` }} />}<span>{sent === null ? "Send" : sent === "failed" ? "Try again" : sent < 1 ? `${Math.floor(100 * sent)}%` : "Sent"}</span></button>}
         {onRemove && <button type="button" className="remove" aria-label={`Remove ${nameOf(item)} from the list`} title="Remove" onClick={() => onRemove(item.id)}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>}
       </span>
       {item.state === "converting" && <i className="done" style={{ width: `${100 * done}%` }} />}
     </li>
   );
-}, (a, b) => a.item === b.item && a.shown === b.shown && a.playing === b.playing && a.done === b.done && a.sent === b.sent && a.onShow === b.onShow && a.onPlay === b.onPlay && a.onSend === b.onSend && a.onRemove === b.onRemove);
+}, (a, b) => a.item === b.item && a.shown === b.shown && a.playing === b.playing && a.done === b.done && a.sent === b.sent && a.quiet === b.quiet && a.onShow === b.onShow && a.onPlay === b.onPlay && a.onSend === b.onSend && a.onRemove === b.onRemove);
 
 /** The converter's reason, in the words of somebody who only dropped a file. */
 function why(reason: string): string {

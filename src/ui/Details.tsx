@@ -10,7 +10,12 @@ import { Matrix } from "./Fm8Panel";
 import { Algorithm } from "./Fs1rPanel";
 import type { Player } from "./usePlayer";
 
+export type Page = "sound" | "patch" | "differs";
+const PAGES: Readonly<Record<Page, string>> = { sound: "Sound", patch: "Patch", differs: "What differs" };
+
 interface DetailsProps {
+  page: Page;
+  onPage(page: Page): void;
   name: string;
   view: View;
   /** They are of the patch before, the ones of this are on their way. */
@@ -24,28 +29,32 @@ interface DetailsProps {
 }
 
 /** Everything there is to see of a preset and of what became of it. */
-export function Details({ name, view, stale, made, part, onPart, live, listen }: DetailsProps): ReactNode {
+export function Details({ page, onPage, name, view, stale, made, part, onPart, live, listen }: DetailsProps): ReactNode {
   const parts = view.fs1r?.parts ?? [null, null, null, null];
   const own = parts[part];
   const plays = made?.plays[part] ?? [];
-  const both = <span className="legend"><i className="fm8-ink">FM8</i><i className="fs1r-ink">FS1R</i></span>;
   const operators = view.fm8.operators.filter(({ on }) => on);
   const extra = own?.operators.map((operator, i) => ({ ...operator, i })).filter(({ i, envelope }) => envelope.length > 0 && !operators.some(({ name: letter }) => letter === plays[i])) ?? [];
   return (
-    <div className={stale ? "details stale" : "details"} aria-busy={stale} tabIndex={0} role="region" aria-label={`Drawings of ${name}`}>
-      <Tile title="Spectrum" className="third" aside={both}><Spectrum curves={view.curves} /></Tile>
-      <Tile title="FM8 matrix" className="third"><Matrix view={view.fm8} /></Tile>
-      <Tile title={own ? `Algorithm ${own.algorithm}` : "Algorithm"} className="third" aside={(
+    <>
+    <div className="pages">
+      <div role="group" aria-label="Show">{(Object.keys(PAGES) as Page[]).map((one) => <button key={one} type="button" aria-pressed={page === one} onClick={() => onPage(one)}>{PAGES[one]}</button>)}</div>
+      <span className="legend"><i className="fm8-key">FM8</i><i className="fs1r-key">FS1R</i></span>
+    </div>
+    <div className={`details on-${page}${stale ? " stale" : ""}`} aria-busy={stale} tabIndex={0} role="region" aria-label={`Drawings of ${name}`}>
+      <Tile title="Spectrum" className="half on-sound"><Spectrum curves={view.curves} /></Tile>
+      <Tile title="FM8 matrix" className="half on-patch"><Matrix view={view.fm8} /></Tile>
+      <Tile title={own ? `Algorithm ${own.algorithm}` : "Algorithm"} className="half on-patch" aside={(
         <div className="tabs" role="group" aria-label="Parts">
           {parts.map((one, i) => <button key={i} type="button" disabled={!one} aria-label={`Part ${i + 1}`} aria-pressed={i === part && one !== null} onClick={() => onPart(i)}>{i + 1}</button>)}
         </div>
       )}>
         {own ? <LiveAlgorithm view={own} part={part} plays={plays} listen={live ? listen : null} /> : <p className="none">Not converted yet</p>}
       </Tile>
-      <Tile title="Loudness" className="half low" aside={both}><Loudness curves={view.curves} /></Tile>
-      <Tile title="Difference" className="half low" aside={<span className="legend"><i className="fm8-ink">FM8 has more</i><i className="fs1r-ink">FS1R has more</i></span>}><Difference spectra={view.spectra} offset={view.offset} /></Tile>
-      {made && <Tile title="What differs" id="differs" className="whole text"><Notes made={made} sequence={view.fs1r?.sequence ?? false} /></Tile>}
-      <Tile title="Envelopes" className="whole" aside={both}>
+      <Tile title="Loudness" className="half on-sound"><Loudness curves={view.curves} /></Tile>
+      <Tile title="Difference" className="on-sound"><Difference spectra={view.spectra} offset={view.offset} /></Tile>
+      <Tile title="What differs" className="whole text on-differs">{made ? <Notes made={made} sequence={view.fs1r?.sequence ?? false} /> : <p>Not converted yet.</p>}</Tile>
+      <Tile title="Envelopes" className="whole on-patch">
         <div className="envelopes">
           {operators.map(({ name: letter, envelope }) => {
             const on = own?.operators.flatMap((operator, i) => (plays[i] === letter && operator.envelope.length > 0 ? [{ i, envelope: operator.envelope }] : [])) ?? [];
@@ -60,6 +69,7 @@ export function Details({ name, view, stale, made, part, onPart, live, listen }:
         </div>
       </Tile>
     </div>
+    </>
   );
 }
 
@@ -73,8 +83,8 @@ function LiveAlgorithm({ view, part, plays, listen }: { view: PartView; part: nu
   return <Algorithm part={view} plays={plays} live={levels?.subarray(16 * part, 16 * part + 16) ?? null} />;
 }
 
-const Tile = ({ title, id, className, aside, children }: { title: string; id?: string; className: string; aside?: ReactNode; children: ReactNode }): ReactNode => (
-  <section id={id} className={`tile ${className}`}>
+const Tile = ({ title, className, aside, children }: { title: string; className: string; aside?: ReactNode; children: ReactNode }): ReactNode => (
+  <section className={`tile ${className}`}>
     <header><h3>{title}</h3>{aside}</header>
     <div className="inside">{children}</div>
   </section>

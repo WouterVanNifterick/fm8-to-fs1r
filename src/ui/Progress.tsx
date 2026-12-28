@@ -7,7 +7,7 @@ import { doneOf, type Item } from "./useConversion";
 const CELLS = 48;
 
 /** How the conversion goes: FM8's blue becomes the FS1R's green. */
-export function Progress({ items, share, says, left, children }: { items: readonly Item[]; share: number; says: string; left: string; children: ReactNode }): ReactNode {
+export function Progress({ items, share, says, left, children }: { items: readonly Item[]; share: number; says: string; left: ReactNode; children: ReactNode }): ReactNode {
   const count = (state: Item["state"]): number => items.filter((item) => item.state === state).length;
   const busy = items.some(({ state }) => state === "waiting" || state === "converting" || state === "refused");
   return (

@@ -5,7 +5,7 @@ Converts presets of Native Instruments' FM8 (`.nfm8`) into performances for the 
 **https://woutervannifterick.github.io/fm8-to-fs1r/**
 
 Drop presets, a folder or a zip on the page, and download them as one `.synpack`, which goes as it is into the library
-folder of [FSVR](https://github.com/musicastudio/FSVR), or onto its window. Nothing you drop leaves your computer.
+folder of [FSVR](https://github.com/musicastudio/FSVR), or onto its window. Your presets stay on your computer.
 
 The patches play in the page: FSVR's engine runs on the browser's audio thread (`src/engine/live.worklet.ts`), from the
 mouse, the computer keyboard or a MIDI keyboard.
