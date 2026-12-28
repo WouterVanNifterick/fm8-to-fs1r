@@ -1,6 +1,7 @@
 // FM8 to FS1R, by Wouter van Nifterick
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import type { Compared } from "../core/compare";
 import { phraseOf } from "../core/phrase";
 import { turned, type Knob } from "../engine/knobs";
 import { Live } from "../engine/live";
@@ -20,6 +21,9 @@ export interface Player {
   /** Plays a phrase on a patch. */
   start(id: string, fs1: Uint8Array, category: string | null): void;
   stop(): void;
+  /** Whose note plays on FM8 and then on the FS1R, and which of the two does; null while it is made. */
+  compares: { id: string; side: "fm8" | "fs1r" | null } | null;
+  compare(id: string, sounds: Promise<Compared>): void;
   /** A MIDI message for the patch that is loaded. */
   play(message: readonly number[]): void;
   turn(knob: Knob, value: number): void;
@@ -33,6 +37,7 @@ const kept = (): number => { try { return Number(localStorage.getItem("volume") 
 
 export function usePlayer(): Player {
   const [phrase, setPhrase] = useState<string | null>(null);
+  const [compares, setCompares] = useState<Player["compares"]>(null);
   const [sounds, setSounds] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [volume, setLevel] = useState(kept);
@@ -81,8 +86,19 @@ export function usePlayer(): Player {
     own.current.wanted = fs1;
     if (own.current.live) ready().catch(() => {});
   }, [ready]);
+  const quiet = useRef<() => void>(() => {});
+  const compare = useCallback((id: string, sounds: Promise<Compared>) => {
+    const asked = ++own.current.asked;
+    setCompares({ id, side: null });
+    Promise.all([ready(), sounds]).then(([live, { fm8, fs1r }]) => {
+      if (own.current.asked !== asked) return;
+      quiet.current = live.clips([fm8, fs1r], (which) => { if (own.current.asked === asked) setCompares(which === null ? null : { id, side: which === 0 ? "fm8" : "fs1r" }); });
+    }).catch(() => { if (own.current.asked === asked) setCompares(null); });
+  }, [ready]);
   const stop = useCallback(() => {
     own.current.asked++;
+    quiet.current();
+    setCompares(null);
     own.current.live?.phrase(null);
     setPhrase(null);
   }, []);
@@ -109,7 +125,7 @@ export function usePlayer(): Player {
   }, []);
 
   const light = useCallback((key: number, on: boolean) => { for (const hear of heard.current) hear({ key, on }); }, []);
-  return useMemo(() => ({ phrase, sounds, failed, volume, setVolume, load, start, stop, play, turn, listen, light }), [phrase, sounds, failed, volume, setVolume, load, start, stop, play, turn, listen, light]);
+  return useMemo(() => ({ phrase, sounds, failed, volume, setVolume, load, start, stop, compares, compare, play, turn, listen, light }), [phrase, sounds, failed, volume, setVolume, load, start, stop, compares, compare, play, turn, listen, light]);
 }
 
 export function PlayButton({ name, on, onToggle, text }: { name: string; on: boolean; onToggle: (() => void) | null; text?: string }): ReactNode {

@@ -44,7 +44,7 @@ export function Details({ name, view, stale, made, part, onPart, live, listen }:
       </Tile>
       <Tile title="Loudness" className="half low" aside={both}><Loudness curves={view.curves} /></Tile>
       <Tile title="Difference" className="half low" aside={<span className="legend"><i className="fm8-ink">FM8 has more</i><i className="fs1r-ink">FS1R has more</i></span>}><Difference spectra={view.spectra} offset={view.offset} /></Tile>
-      {made && <Tile title="What differs" className="whole text"><Notes made={made} sequence={view.fs1r?.sequence ?? false} /></Tile>}
+      {made && <Tile title="What differs" id="differs" className="whole text"><Notes made={made} sequence={view.fs1r?.sequence ?? false} /></Tile>}
       <Tile title="Envelopes" className="whole" aside={both}>
         <div className="envelopes">
           {operators.map(({ name: letter, envelope }) => {
@@ -73,8 +73,8 @@ function LiveAlgorithm({ view, part, plays, listen }: { view: PartView; part: nu
   return <Algorithm part={view} plays={plays} live={levels?.subarray(16 * part, 16 * part + 16) ?? null} />;
 }
 
-const Tile = ({ title, className, aside, children }: { title: string; className: string; aside?: ReactNode; children: ReactNode }): ReactNode => (
-  <section className={`tile ${className}`}>
+const Tile = ({ title, id, className, aside, children }: { title: string; id?: string; className: string; aside?: ReactNode; children: ReactNode }): ReactNode => (
+  <section id={id} className={`tile ${className}`}>
     <header><h3>{title}</h3>{aside}</header>
     <div className="inside">{children}</div>
   </section>
@@ -83,13 +83,17 @@ const Tile = ({ title, className, aside, children }: { title: string; className:
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 function Notes({ made: { notes, effects }, sequence }: { made: ConvertedPreset; sequence: boolean }): ReactNode {
-  const sorted = [...notes].sort((a, b) => Number(b.weight === "major") - Number(a.weight === "major"));
+  // An operator that is on several parts has the same said of it for each.
+  const own = [...new Map(notes.map((note) => [`${note.item} ${note.text}`, note])).values()];
+  const [large, small] = [own.filter(({ weight }) => weight === "major"), own.filter(({ weight }) => weight !== "major")];
+  const list = (some: typeof own): ReactNode => <ul>{some.map(({ item, text }) => <li key={item + text}><b>{capital(item)}</b> {text}</li>)}</ul>;
   return (
     <>
-      {sorted.length === 0 && <p>Nothing worth mentioning.</p>}
-      <ul>{sorted.map(({ item, weight, text }, i) => <li key={i} className={weight}><b>{capital(item)}</b> {text}</li>)}</ul>
+      {large.length === 0 && <p>{small.length > 0 ? "Only small things." : "Nothing worth mentioning."}</p>}
+      {list(large)}
       {effects.length > 0 && <p><b>Effects</b> {effects.map(({ effect, place }) => `${effect}: ${place === "dropped" ? "left out" : capital(place)}`).join(". ")}.</p>}
       {sequence && <p><b>Formant sequence</b> Moves what an envelope can't.</p>}
+      {small.length > 0 && <details><summary>{small.length} small {small.length === 1 ? "difference" : "differences"}</summary>{list(small)}</details>}
     </>
   );
 }

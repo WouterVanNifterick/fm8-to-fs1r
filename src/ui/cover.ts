@@ -20,8 +20,8 @@ export function coverOf(rows: Ridges) {
     g.fillStyle = ground;
     g.fillRect(0, 0, SIZE, SIZE);
     const across = g.createLinearGradient(0, 0, SIZE, 0);
-    across.addColorStop(0, "#ff9a3d");
-    across.addColorStop(0.55, "#f3d9a0");
+    across.addColorStop(0, "#3f97e0");
+    across.addColorStop(0.55, "#a9dcf2");
     across.addColorStop(1, "#8ff0b4");
     g.lineJoin = "round";
     // The first sound's spectrum, moment behind moment, over the whole square.

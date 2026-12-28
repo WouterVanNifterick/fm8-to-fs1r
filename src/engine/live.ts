@@ -51,6 +51,29 @@ export class Live {
     this.wake();
     this.tell({ phrase: events && { events, id } });
   }
+  /** Sounds as they are, one after the other; `at` says which has begun, and null when all are over. What it returns stops them. */
+  clips(sounds: readonly { left: Float32Array; right: Float32Array }[], at: (which: number | null) => void): () => void {
+    this.wake();
+    let [which, stopped] = [0, false];
+    let now: AudioBufferSourceNode | null = null;
+    const next = (): void => {
+      const sound = sounds[which];
+      if (stopped || !sound) return void (stopped || at(null));
+      const buffer = new AudioBuffer({ length: sound.left.length, numberOfChannels: 2, sampleRate: RATE });
+      buffer.copyToChannel(sound.left as Float32Array<ArrayBuffer>, 0);
+      buffer.copyToChannel(sound.right as Float32Array<ArrayBuffer>, 1);
+      now = new AudioBufferSourceNode(this.context, { buffer });
+      now.connect(this.volume);
+      now.onended = next;
+      now.start();
+      at(which++);
+    };
+    next();
+    return () => {
+      stopped = true;
+      now?.stop();
+    };
+  }
   setVolume(value: number): void { this.volume.gain.setTargetAtTime(value ** 2, this.context.currentTime, 0.01); }
   close(): void { void this.context.close(); }
 }

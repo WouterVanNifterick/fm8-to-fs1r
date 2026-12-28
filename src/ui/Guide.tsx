@@ -31,6 +31,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         <section>
           <h3>Play it here</h3>
           <p>Converted patches play in the page itself, with the FS1R sound of FSVR. Click the keys, or use your computer keyboard: A to L are the white keys, the row above has the black ones, and Z and X go an octave down or up. A MIDI keyboard works too, once you allow MIDI in the browser. The space bar plays a phrase that suits the sound.</p>
+          <p><b>Compare</b> plays one note as FM8 has it and then the same note on the FS1R, both without effects and equally loud. It is the note in the drawings. The FM8 sound comes from the converter's own calculation, not from FM8 itself.</p>
           <p>The knobs on the FS1R's front work while you play, and so do those of a real FS1R with the converted patch: FM makes it brighter or darker, Formant moves noise and formants where a patch has them. Turning them here doesn't change the patch you download.</p>
         </section>
         <section>
@@ -54,7 +55,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         </section>
         <section>
           <h3>The drawings</h3>
-          <p>Orange is FM8, green is the FS1R. Each operator of FM8 has one colour, also where it ended up in the FS1R's algorithm. Spectrum, loudness and envelopes show one note, a C held for almost two seconds, without effects.</p>
+          <p>Blue is FM8, green is the FS1R. Each operator of FM8 has one colour, also where it ended up in the FS1R's algorithm. Spectrum, loudness and envelopes show one note, a C held for almost two seconds, without effects.</p>
           <p>The dB figure says how different the two sound on average. Lower is closer.</p>
           <p>The buttons on the FS1R's front work too. <b>Value</b> goes through the list, <b>Part</b> through the parts, <b>Play</b> plays and <b>Enter</b> sends the patch to your FS1R.</p>
         </section>

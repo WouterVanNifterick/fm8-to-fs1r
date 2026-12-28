@@ -5,6 +5,7 @@ import { filesOfDrop, filesOfInput, presetsOf } from "../core/dropped";
 import { CONVERTED_BY, makePacks } from "../core/pack";
 import type { View } from "../core/view";
 
+import { Ask, type Question } from "./Ask";
 import { coverOf } from "./cover";
 import { Details } from "./Details";
 import { EXAMPLES, exampleView } from "./examples";
@@ -34,6 +35,7 @@ export function App(): ReactNode {
   const [adding, setAdding] = useState(false);
   /** How many were in the last download. */
   const [downloaded, setDownloaded] = useState(0);
+  const [question, setQuestion] = useState<Question | null>(null);
   const [notice, setNotice] = useState<ReactNode>(null);
   const [packing, setPacking] = useState<number | null>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -136,8 +138,12 @@ export function App(): ReactNode {
   };
   const removeNow = useRef<(id: number, next: number | null) => void>(() => {});
   removeNow.current = (id, next) => {
-    if (id === item.id && next !== null) show(next);
-    takeOff([id], `Removed ${nameOf(items.find((one) => one.id === id)!)}.`);
+    const what = nameOf(items.find((one) => one.id === id)!);
+    setQuestion({ title: `Remove ${what}?`, text: "It goes off this list. Your FM8 file stays.", yes: "Remove", go: () => {
+      if (id === item.id && next !== null) show(next);
+      takeOff([id], `Removed ${what}.`);
+      if (next !== null) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-id="${next}"] .what`)?.focus());
+    } });
   };
   const removeItem = useCallback((id: number, next: number | null) => removeNow.current(id, next), []);
   const stopped = items.some((item) => item.state === "refused" && item.reason === "stopped");
@@ -165,10 +171,20 @@ export function App(): ReactNode {
   };
 
   const percent = Math.floor(100 * share);
+  // A long run is left alone: its tab tells how it goes.
+  useEffect(() => { document.title = running ? `${percent}% FM8 to FS1R` : made.length > 0 ? "Done: FM8 to FS1R" : "FM8 to FS1R"; }, [running, percent, made.length > 0]);
+  const unsaved = made.length > 0 && downloaded < made.length;
+  useEffect(() => {
+    if (!unsaved) return;
+    const leave = (event: BeforeUnloadEvent): void => event.preventDefault();
+    addEventListener("beforeunload", leave);
+    return () => removeEventListener("beforeunload", leave);
+  }, [unsaved]);
   const name = nameOf(item);
   const done = item.state === "done" ? item.made : null;
   const patch = playableOf(item);
   const playing = patch !== null && sound.phrase === patch.id;
+  const compares = patch !== null && player.compares?.id === patch.id ? player.compares : null;
   const playKey = (message: readonly number[]): void => {
     // What somebody plays stays: the next one to get converted does not take its place.
     if (item.id > 0 && (message[0]! & 0xf0) === 0x90) show(item.id);
@@ -226,7 +242,7 @@ export function App(): ReactNode {
         <Steps at={step}>
           {step === 1 ? (made.length > 0 ? "You can already play the ones that are done." : "The first ones are on their way.")
             : step === 3 ? <>Drag the pack from your downloads onto FSVR. <button type="button" className="link" onClick={() => setGuide(true)}>Show me</button></>
-            : step === 2 ? (made.length > 0 ? "Pick a preset and play the keys, or press the space bar. Then download them all as one pack." : "None of these could be converted. Add some others.")
+            : step === 2 ? (made.length > 0 ? "Pick a preset and play the keys, or press Compare to hear it next to FM8. Then download them all as one pack." : "None of these could be converted. Add some others.")
             : null}
         </Steps>
         {step === 0 && <Start quick={quick} onQuick={setQuick} onFiles={() => files.current!.click()} onFolder={() => folder.current!.click()} onClose={busy ? () => setAdding(false) : null} />}
@@ -235,11 +251,14 @@ export function App(): ReactNode {
         {busy && (
           <form className="pack" onSubmit={(event) => { event.preventDefault(); void download(); }}>
             <input id="title" aria-label="Pack name" value={title} placeholder={DEFAULT_TITLE} maxLength={60} onChange={({ target }) => setTitle(target.value)} />
-            <button className="key main" disabled={made.length === 0 || packing !== null}>
+            <button className={running ? "key" : "key main"} disabled={made.length === 0 || packing !== null}>
               {packing !== null ? `Packing ${Math.floor(100 * packing)}%` : running ? `Download ${made.length} so far` : "Download .synpack"}
             </button>
             {running ? <button type="button" className="quiet" onClick={conversion.stop}>Stop</button> : stopped && <button type="button" className="quiet" onClick={conversion.resume}>Continue</button>}
-            <button type="button" className="quiet" id="clear" onClick={() => takeOff(items.map((one) => one.id), `Cleared ${items.length} ${items.length === 1 ? "preset" : "presets"}.`)}>Clear</button>
+            <button type="button" className="quiet" id="clear" onClick={() => {
+              const all = `${items.length} ${items.length === 1 ? "preset" : "presets"}`;
+              setQuestion({ title: "Clear the list?", text: `${all} will go off this list${made.length > 0 && downloaded < made.length ? ", and you haven't downloaded what is converted" : ""}. Your FM8 files stay.`, yes: "Clear list", go: () => takeOff(items.map((one) => one.id), `Cleared ${all}.`) });
+            }}>Clear list</button>
           </form>
         )}
       </main>
@@ -260,16 +279,18 @@ export function App(): ReactNode {
             <h2>{name}</h2>
             <p>{[categoryOf(item), designerOf(item)].filter(Boolean).join(", ")}</p>
           </div>
-          {done ? <p className={`match ${done.grade}`}><b>{done.grade === "close" ? "Close" : "Approximate"}</b>{apartText(done) && `${apartText(done)} from FM8`}</p> : <p className="match"><b>{waits}</b></p>}
+          {done ? <button type="button" className="match" title="See what differs" onClick={() => document.getElementById("differs")?.scrollIntoView({ behavior: "smooth", block: "start", inline: "start" })}><b>{done.grade === "close" ? "Close" : "Approximate"}</b>{apartText(done) && `${apartText(done)} from FM8`}</button> : <p className="match"><b>{waits}</b></p>}
           <label className="volume" title="Volume"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8zM12.5 7a4 4 0 0 1 0 6M14.5 4.5a7.5 7.5 0 0 1 0 11" /></svg><input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={player.volume} onChange={({ target }) => player.setVolume(Number(target.value))} /></label>
           <PlayButton name={name} on={playing} onToggle={space.current} text="Play" />
-          {sends && <button type="button" className="key" id="send" disabled={!sendThis} onClick={() => sendThis!()}>Send</button>}
+          <button type="button" className={`key compare${compares ? ` ${compares.side ?? "makes"}` : ""}`} id="compare" disabled={!patch} title="One note on FM8, then the same on the FS1R. On this page, without effects." onClick={() => sound.compare(patch!.id, () => conversion.compare(item))}>{!compares ? "Compare" : (compares.side === "fm8" ? "FM8" : compares.side === "fs1r" ? "FS1R" : "Wait")}</button>
+          {sends && !auto && <button type="button" className="key" id="send" disabled={!sendThis} onClick={() => sendThis!()}>Send</button>}
         </header>
         <Keys play={done ? playKey : null} listen={player.listen} />
         {player.failed && <p className="notice" role="status">{player.failed}</p>}
         <Details name={nameOf(drawn)} view={view} stale={!fresh} made={drawn.state === "done" ? drawn.made : null} part={part} onPart={setPart} live={player.sounds} listen={player.listen} />
         <UnitBar hardware={hardware} />
       </div>
+      <Ask question={question} onClose={() => setQuestion(null)} />
       <Guide open={guide} onClose={() => setGuide(false)} />
     </div>
   );

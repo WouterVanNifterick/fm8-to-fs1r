@@ -46,8 +46,8 @@ export interface ConvertRequest {
   bytes: Uint8Array;
   /** Without the slow last fit of the sound and without comparing versions. */
   quick?: boolean;
-  /** How far along it is, 0 to 1. */
-  progress?: (done: number) => void;
+  /** How far along it is, 0 to 1, and first of all what the preset says of itself. */
+  progress?: (done: number, info?: PresetInfo) => void;
 }
 
 /** What a preset says of itself, null when it is not one. */
@@ -67,9 +67,9 @@ const infoOf = ({ info }: { info?: NiSoundInfo | null }, name: string): PresetIn
 export function convertPreset(engine: Fs1r, { name, bytes, quick = false, progress = () => {} }: ConvertRequest): Outcome {
   const read = readNfm8(bytes);
   if (!read.ok) return { ok: false, reason: read.reason };
-  progress(0.05);
   const category = read.info ? fs1rCategoryOf(read.info.tags) : null;
   const info = infoOf(read, name);
+  progress(0.05, info);
   const options = { name, ...(category ? { category: category.value } : {}), ...(quick ? { refit: false } : {}) };
   let converted = convertFm8(read.preset, options);
   if (!converted.ok) return { ok: false, reason: converted.reason };

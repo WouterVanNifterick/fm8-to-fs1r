@@ -1,6 +1,7 @@
 // FM8 to FS1R, by Wouter van Nifterick
 /** The workers: a preset each, the next one when it is done. */
 
+import type { Compared } from "./compare";
 import type { Outcome, PresetInfo } from "./convertPreset";
 import type { View } from "./view";
 import type { Asked, Told } from "./worker";
@@ -9,7 +10,7 @@ type Without<T> = T extends unknown ? Omit<T, "id"> : never;
 interface Job {
   key?: number;
   ask: Without<Asked>;
-  progress?: (done: number) => void;
+  progress?: (done: number, info?: PresetInfo) => void;
   resolve: (told: Told) => void;
 }
 
@@ -25,7 +26,7 @@ export class Pool {
 
   constructor(private readonly size = poolSize()) {}
 
-  async convert(key: number, name: string, bytes: Uint8Array, quick: boolean, progress: (done: number) => void): Promise<Outcome> {
+  async convert(key: number, name: string, bytes: Uint8Array, quick: boolean, progress: (done: number, info?: PresetInfo) => void): Promise<Outcome> {
     const told = await this.ask({ ask: "convert", name, bytes, quick }, { key, progress });
     return told.told === "converted" ? told.outcome : { ok: false, reason: told.told === "failed" ? told.reason : "it stopped" };
   }
@@ -63,6 +64,13 @@ export class Pool {
     return told.view;
   }
 
+  /** One note of both to hear. Comes before what waits. */
+  async compare(preset: Uint8Array, fs1: Uint8Array): Promise<Compared> {
+    const told = await this.ask({ ask: "compare", preset, fs1 }, { first: true });
+    if (told.told !== "compared") throw new Error(told.told === "failed" ? told.reason : "it stopped");
+    return told.sounds;
+  }
+
   /** Everything stops, also what is half done. */
   stop(): void {
     const jobs = [...this.busy.values(), ...this.waiting.splice(0)];
@@ -73,7 +81,7 @@ export class Pool {
     for (const job of jobs) job.resolve({ id: 0, told: "failed", reason: "stopped" });
   }
 
-  private ask(ask: Without<Asked>, { first = false, key, progress }: { first?: boolean; key?: number; progress?: (done: number) => void } = {}): Promise<Told> {
+  private ask(ask: Without<Asked>, { first = false, key, progress }: { first?: boolean; key?: number; progress?: (done: number, info?: PresetInfo) => void } = {}): Promise<Told> {
     return new Promise((resolve) => {
       const job = { ask, key, progress, resolve };
       if (first) this.waiting.unshift(job);
@@ -99,7 +107,7 @@ export class Pool {
       const job = this.busy.get(worker);
       if (!job) return;
       if (data.told === "progress") {
-        job.progress?.(data.done);
+        job.progress?.(data.done, data.info);
         return;
       }
       this.busy.delete(worker);

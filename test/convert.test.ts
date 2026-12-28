@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { compareOf } from "../src/core/compare";
 import { convertPreset } from "../src/core/convertPreset";
 import { presetsOf } from "../src/core/dropped";
 import { viewOf } from "../src/core/view";
@@ -64,6 +65,27 @@ describe("playing live", () => {
     for (const voice of patch!.voices) voice.fill(0, 0x40, 0x54);
     const without = engine.play({ fs1: writeFs1(patch!), events: [{ at: 0, bytes: [0x90, 60, 100] }], samples: 11025, effects: true });
     expect(without.left).toEqual(engine.play({ fs1: first.fs1, events: [{ at: 0, bytes: [0x90, 60, 100] }], samples: 11025, effects: true }).left);
+  });
+});
+
+describe("compareOf", () => {
+  it("has the note on both, equally loud, and over at the end", () => {
+    const { fm8, fs1r } = compareOf(engine, bell(), first.fs1);
+    const power = ({ left, right }: { left: Float32Array; right: Float32Array }): number => [...left, ...right].reduce((sum, x) => sum + x * x, 0);
+    expect(fs1r.left.length).toBe(fm8.left.length);
+    expect(power(fs1r) / power(fm8)).toBeCloseTo(1, 1);
+    for (const { left } of [fm8, fs1r]) {
+      expect(left.reduce((most, x) => Math.max(most, Math.abs(x)), 0)).toBeGreaterThan(0.05);
+      expect(Math.abs(left.at(-1)!)).toBeLessThan(1e-3);
+    }
+  });
+});
+
+describe("what a conversion says on the way", () => {
+  it("is first of all what the preset is", () => {
+    const said: (string | undefined)[] = [];
+    convertPreset(engine, { name: "Bell", bytes: bell(), quick: true, progress: (_, info) => said.push(info?.name) });
+    expect(said[0]).toBe(first.info.name);
   });
 });
 

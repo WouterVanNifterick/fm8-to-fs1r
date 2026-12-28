@@ -1,6 +1,7 @@
 // FM8 to FS1R, by Wouter van Nifterick
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import type { Compared } from "../core/compare";
 import { phraseOf } from "../core/phrase";
 import { RATE } from "../engine/fs1r";
 import { turned, type Knob } from "../engine/knobs";
@@ -21,6 +22,8 @@ export interface Sound {
   toggle(one: Playable): void;
   /** A MIDI message for the patch that is shown. */
   play(message: readonly number[]): void;
+  /** The drawn note on FM8 and then on the FS1R, always on the page; or stops it. */
+  compare(id: string, sounds: () => Promise<Compared>): void;
   knobs: Readonly<Record<Knob, number>>;
   turn(knob: Knob, value: number): void;
   send(one: Playable): Promise<boolean>;
@@ -111,11 +114,18 @@ export function useSound(player: Player, hardware: Hardware, shown: Playable | n
     })();
   }, [send, stop]);
 
+  const compare = useCallback((id: string, sounds: () => Promise<Compared>) => {
+    const on = now.current.player.compares?.id === id;
+    stop();
+    if (!on) now.current.player.compare(id, sounds());
+  }, [stop]);
+
   const { load } = player;
   const fs1 = shown?.fs1 ?? null;
   const id = shown?.id ?? null;
   useEffect(() => {
-    if (own.current.id !== null && own.current.id !== id) stop();
+    const { compares } = now.current.player;
+    if ((own.current.id !== null && own.current.id !== id) || (compares && compares.id !== id)) stop();
     load(fs1);
     setKnobs(MIDDLE);
   }, [id, fs1, load, stop]);
@@ -128,5 +138,5 @@ export function useSound(player: Player, hardware: Hardware, shown: Playable | n
   }, []);
 
   const phrase = there ?? player.phrase;
-  return useMemo(() => ({ phrase, toggle, play, knobs, turn, send }), [phrase, toggle, play, knobs, turn, send]);
+  return useMemo(() => ({ phrase, toggle, play, compare, knobs, turn, send }), [phrase, toggle, play, compare, knobs, turn, send]);
 }

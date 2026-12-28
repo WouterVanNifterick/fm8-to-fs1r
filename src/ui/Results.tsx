@@ -108,9 +108,7 @@ export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onR
   const step = (event: KeyboardEvent<HTMLElement>): void => {
     const row = (event.target as HTMLElement).closest<HTMLElement>("[data-id]");
     if (event.key === "Delete" && onRemove && row) {
-      const beside = row.nextElementSibling ?? row.previousElementSibling;
-      removeOne(Number(row.dataset.id));
-      return beside?.querySelector<HTMLElement>(".what")?.focus();
+      return removeOne(Number(row.dataset.id));
     }
     const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (by === 0) return;
@@ -127,7 +125,7 @@ export function Results({ items, shown, onShow, plays, onPlay, onSend, sent, onR
         <select id="designer" aria-label="Designer" value={designer} onChange={({ target }) => setDesigner(target.value)}><option value="">Designer</option>{designers.map((one) => <option key={one}>{one}</option>)}</select>
         <select id="show" aria-label="Show" value={show} onChange={({ target }) => setShow(target.value)}>{Object.keys(SHOWS).map((one) => <option key={one}>{one}</option>)}</select>
         {filtered && <span className="count">{listed.length} of {items.length}</span>}
-        {filtered && <button type="button" className="link" onClick={clear}>Clear</button>}
+        {filtered && <button type="button" className="link" onClick={clear}>Reset</button>}
       </div>
       <div className="scroll">
         <div className="heads" role="group" aria-label="Sort by">

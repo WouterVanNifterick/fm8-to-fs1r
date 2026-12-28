@@ -1,5 +1,5 @@
 // FM8 to FS1R, by Wouter van Nifterick
-/** Both sounds in one drawing: FM8 as the orange ground, the FS1R as the green line over it. */
+/** Both sounds in one drawing: FM8 as the blue ground, the FS1R as the green line over it. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { HELD, SECONDS, type Look, type View } from "../core/view";
@@ -66,7 +66,7 @@ export function Difference({ spectra: { fm8, fs1r }, offset }: Pick<View, "spect
         const [a, b] = [db(near(row, band)), Math.max(-54, db(near(fs1r[x]!, band)) + offset)];
         const by = Math.max(a, b) < -50 ? 0 : a - b;
         const at = 4 * ((bands - 1 - band) * own.width + x);
-        image.data.set([...(by > 0 ? [255, 166, 72] : [122, 240, 170]), Math.round(255 * Math.min(1, Math.max(0, Math.abs(by) - 2) / 20))], at);
+        image.data.set([...(by > 0 ? [77, 159, 230] : [143, 224, 171]), Math.round(255 * Math.min(1, Math.max(0, Math.abs(by) - 2) / 20))], at);
       }
     });
     g.putImageData(image, 0, 0);

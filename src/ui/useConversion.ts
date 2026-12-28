@@ -1,6 +1,7 @@
 // FM8 to FS1R, by Wouter van Nifterick
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Compared } from "../core/compare";
 import type { ConvertedPreset, PresetInfo } from "../core/convertPreset";
 import type { PresetFile } from "../core/dropped";
 import { Pool } from "../core/pool";
@@ -35,6 +36,8 @@ export interface Conversion {
   /** Takes these off the list; what it returns puts them back. */
   remove(ids: readonly number[]): () => void;
   view(item: Item): Promise<View>;
+  /** The drawn note on FM8 and on the FS1R. */
+  compare(item: Item): Promise<Compared>;
 }
 
 /** The first stage of a conversion is one long step that says nothing until it is over: up to there the time tells, by how long it usually takes. */
@@ -68,11 +71,11 @@ export function useConversion(): Conversion {
   const convert = useCallback(({ id, name, bytes, quick }: Pick<Item, "id" | "name" | "bytes" | "quick">) => {
     let said = 0;
     void pool.current!
-      .convert(id, name, bytes, quick, (done) => {
+      .convert(id, name, bytes, quick, (done, info) => {
         // A few steps an item are enough to see it move.
         if (done - said < 0.04 && said > 0) return;
         said = done;
-        put(id, { state: "converting", done, since: Date.now() });
+        put(id, { state: "converting", done, since: Date.now() }, info);
       })
       .then((outcome) => {
         if (outcome.ok) setNewest(id);
@@ -88,7 +91,8 @@ export function useConversion(): Conversion {
     });
     for (let from = 0; from < fresh.length; from += READ_AT_ONCE) {
       const some = fresh.slice(from, from + READ_AT_ONCE);
-      aside.current!.read(some.map(({ name, bytes }) => ({ name, bytes }))).then((read) => {
+      const read = (): Promise<(PresetInfo | null)[]> => aside.current!.read(some.map(({ name, bytes }) => ({ name, bytes })));
+      read().catch(read).then((read) => {
         const by = new Map(some.map(({ id }, i) => [id, read[i]!]));
         setItems((all) => all.map((item) => (by.get(item.id) && !item.info ? { ...item, info: by.get(item.id)! } : item)));
       }).catch(() => {});
@@ -120,6 +124,8 @@ export function useConversion(): Conversion {
   }, [items, convert]);
   const view = useCallback((item: Item) => aside.current!.view(item.bytes, item.state === "done" ? item.made.fs1 : null), []);
 
+  const compare = useCallback((item: Item) => (item.state === "done" ? aside.current!.compare(item.bytes, item.made.fs1) : Promise.reject(new Error("not converted yet"))), []);
+
   const amount = items.reduce((sum, item) => sum + doneOf(item), 0);
   const running = items.some((item) => !over(item));
   useEffect(() => {
@@ -136,5 +142,5 @@ export function useConversion(): Conversion {
   const { at, from } = run.current;
   const [since, made] = [(Date.now() - at) / 1000, amount - from];
   const secondsLeft = running && since > 8 && made > 0.5 ? ((items.length - amount) * since) / made : null;
-  return { items, newest, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, hurry, stop, resume, remove, view };
+  return { items, newest, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, hurry, stop, resume, remove, view, compare };
 }

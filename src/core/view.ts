@@ -64,7 +64,7 @@ const ROWS = 30;
 /** The note that is drawn: C2 at velocity 100, held for a while. */
 export const SECONDS = 2.4;
 export const HELD = 1.8;
-const NOTE = { pitch: 48, velocity: 100 };
+export const NOTE = { pitch: 48, velocity: 100 };
 const COURSE = 120;
 /** The least a curve shows. */
 const CURVE_DB = 60;
