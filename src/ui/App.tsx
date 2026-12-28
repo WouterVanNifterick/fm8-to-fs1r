@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { filesOfDrop, filesOfInput, presetsOf } from "../core/dropped";
 import { CONVERTED_BY, makePacks } from "../core/pack";
 import type { View } from "../core/view";
-import { turned, type Knob } from "../engine/knobs";
 
 import { coverOf } from "./cover";
 import { Details } from "./Details";
@@ -12,14 +11,15 @@ import { EXAMPLES, exampleView } from "./examples";
 import { FrontPanel } from "./FrontPanel";
 import { Guide, SOURCE } from "./Guide";
 import { isTyping, Keys } from "./Keys";
-import { apartOf, canShow, categoryOf, designerOf, nameOf, Results } from "./Results";
+import { apartText, canShow, categoryOf, designerOf, nameOf, Results } from "./Results";
+import { Start, Steps } from "./Start";
 import { doneOf, useConversion, type Item } from "./useConversion";
 import { PlayButton, usePlayer } from "./usePlayer";
+import { useSound, type Playable } from "./useSound";
 import { useUnit } from "./useUnit";
 import { UnitBar } from "./UnitBar";
 
 const DEFAULT_TITLE = "My FM8 presets";
-const MIDDLE: Readonly<Record<Knob, number>> = { Attack: 64, Release: 64, Formant: 64, FM: 64 };
 
 export function App(): ReactNode {
   const conversion = useConversion();
@@ -30,6 +30,10 @@ export function App(): ReactNode {
   useEffect(() => { try { localStorage.setItem("quality", quick ? "quick" : "best"); } catch { /* a browser that keeps nothing */ } }, [quick]);
   const [over, setOver] = useState(false);
   const [guide, setGuide] = useState(false);
+  /** The place to add presets is open though there is a list. */
+  const [adding, setAdding] = useState(false);
+  /** How many were in the last download. */
+  const [downloaded, setDownloaded] = useState(0);
   const [notice, setNotice] = useState<ReactNode>(null);
   const [packing, setPacking] = useState<number | null>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -41,6 +45,7 @@ export function App(): ReactNode {
       const { presets, others, title: from } = await presetsOf(await found);
       if (from && presets.length > 0) setTitle((now) => now || from);
       add(presets, quick);
+      if (presets.length > 0) setAdding(false);
       const old = others.filter((name) => /\.(f7p|f7b|f7a|syx)$/i.test(name)).length;
       if (presets.length === 0) setNotice(old > 0 ? "FM7 and SysEx files can't be read. Open them in FM8 and save them as .nfm8." : "No FM8 presets found. They end in .nfm8.");
       else if (others.length > 0) setNotice(`Skipped ${others.length} other ${others.length === 1 ? "file" : "files"}: ${others.slice(0, 3).join(", ")}${others.length > 3 ? " and more" : ""}.`);
@@ -84,8 +89,11 @@ export function App(): ReactNode {
   const steps = useRef<(by: number) => void>(null);
   const [partPicked, setPicked] = useState({ id: 0, part: 0 });
   const setPart = (part: number): void => setPicked({ id: item.id, part });
-  const hardware = useUnit(player.play);
-  const { state: link, auto, send, sent } = hardware;
+  const heard = useRef<(message: number[]) => void>(() => {});
+  const hardware = useUnit(useCallback((message) => heard.current(message), []));
+  const sound = useSound(player, hardware, playableOf(item));
+  const { state: link, auto, sent } = hardware;
+  const { send, toggle } = sound;
   const sends = link === "ready";
   /** Picked while it was to be sent, and not sent yet: what still converts goes out when it is done. */
   const toSend = useRef<number | null>(null);
@@ -104,24 +112,24 @@ export function App(): ReactNode {
     // Going through the list with the arrow keys, only the one it ends on is sent.
     const timer = setTimeout(() => {
       toSend.current = null;
-      send(String(item.id), nameOf(item), item.made.fs1);
+      void send(playableOf(item)!);
     }, 150);
     return () => clearTimeout(timer);
   });
   const sendItem = useCallback((one: Item) => {
-    if (one.state !== "done") return;
+    const patch = playableOf(one);
+    if (!patch) return;
+    toSend.current = null;
     show(one.id);
-    send(String(one.id), nameOf(one), one.made.fs1);
+    void send(patch);
   }, [show, send]);
-  /** Rows draw again only for what is their own, so what they call stays the same. */
-  const { toggle, load } = player;
-  const toggleNow = useRef(toggle);
-  toggleNow.current = toggle;
   const playItem = useCallback((one: Item) => {
-    if (one.state !== "done") return;
+    const patch = playableOf(one);
+    if (!patch) return;
+    toSend.current = null;
     show(one.id);
-    toggleNow.current(String(one.id), one.made.fs1, one.info?.category ?? null);
-  }, [show]);
+    toggle(patch);
+  }, [show, toggle]);
   const takeOff = (ids: readonly number[], what: string): void => {
     const undo = conversion.remove(ids);
     setNotice(<>{what} <button type="button" className="link" onClick={() => { undo(); setNotice(null); }}>Undo</button></>);
@@ -148,7 +156,7 @@ export function App(): ReactNode {
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
       }
-      setNotice(<>Now drag {packs.length === 1 ? "it" : "them"} onto FSVR. <button type="button" className="link" onClick={() => setGuide(true)}>Show me</button></>);
+      setDownloaded(made.length);
     } catch (error) {
       setNotice(`Couldn't make the pack: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -157,29 +165,19 @@ export function App(): ReactNode {
   };
 
   const percent = Math.floor(100 * share);
-  const id = String(item.id);
   const name = nameOf(item);
   const done = item.state === "done" ? item.made : null;
-  const playing = player.phrase === id;
-  const onUnit = sends && hardware.playsOn === "fs1r";
-  const [knobs, setKnobs] = useState(MIDDLE);
-  useEffect(() => {
-    load(done?.fs1 ?? null);
-    setKnobs(MIDDLE);
-  }, [done, load]);
-  const turn = (knob: Knob, value: number): void => {
-    setKnobs((all) => ({ ...all, [knob]: value }));
-    player.turn(knob, value);
-    if (onUnit) hardware.change(turned(knob, value, hardware.unit!.device));
-  };
+  const patch = playableOf(item);
+  const playing = patch !== null && sound.phrase === patch.id;
   const playKey = (message: readonly number[]): void => {
     // What somebody plays stays: the next one to get converted does not take its place.
-    if (item.id > 0) show(item.id);
-    if (onUnit) hardware.play(message);
-    else player.play(message);
+    if (item.id > 0 && (message[0]! & 0xf0) === 0x90) show(item.id);
+    toSend.current = null;
+    sound.play(message);
   };
+  heard.current = playKey;
   const space = useRef<(() => void) | null>(null);
-  space.current = done && (() => toggle(id, done.fs1, item.info?.category ?? null));
+  space.current = patch && (() => playItem(item));
   useEffect(() => {
     // A button that has the focus keeps its space bar, but for the names in the list.
     const press = (event: KeyboardEvent): void => {
@@ -200,7 +198,8 @@ export function App(): ReactNode {
   const own = fresh ? (parts[part] ?? null) : null;
   const used = parts.flatMap((one, i) => (one ? [i] : []));
   const waits = item.state === "converting" ? `Converting ${Math.floor(100 * doneOf(item))}%` : item.state === "waiting" ? "Waiting" : item.state === "refused" ? "Stopped" : "";
-  const sendThis = sends && done ? () => send(id, name, done.fs1) : null;
+  const sendThis = sends && patch ? () => sendItem(item) : null;
+  const step = !busy || adding ? 0 : running ? 1 : made.length > 0 && downloaded === made.length ? 3 : 2;
   return (
     <div className={over ? "app over" : "app"}>
       <header className="top">
@@ -213,13 +212,7 @@ export function App(): ReactNode {
           <span>{!busy ? "Files, folders or a zip" : running ? `${made.length} of ${items.length} done${secondsLeft === null ? "" : `, ${timeOf(secondsLeft)} left`}` : made.length > 0 ? "Ready to download" : "Nothing to download"}</span>
           {running && <i role="progressbar" aria-label="Converted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ width: `${100 * share}%` }} />}
         </div>
-        <button type="button" className={busy ? "key" : "key main"} onClick={() => files.current!.click()}>{busy ? "Add files" : "Choose files"}</button>
-        <button type="button" className="quiet folder" onClick={() => folder.current!.click()}>{busy ? "Add folder" : "Choose folder"}</button>
-        <fieldset>
-          <legend>Quality</legend>
-          <label title="About half a minute a preset"><input type="radio" name="quality" id="best" checked={!quick} onChange={() => setQuick(false)} /><span>Best</span></label>
-          <label title="A few seconds a preset"><input type="radio" name="quality" id="quick" checked={quick} onChange={() => setQuick(true)} /><span>Quick</span></label>
-        </fieldset>
+        {busy && !adding && <button type="button" className="key" id="add" onClick={() => setAdding(true)}>Add presets</button>}
         <nav>
           <button type="button" className="quiet" onClick={() => setGuide(true)}>Guide</button>
           <a className="quiet" href={SOURCE}>Source</a>
@@ -230,8 +223,15 @@ export function App(): ReactNode {
       </header>
 
       <main className="library" aria-label="Presets">
-        <Results items={listed} shown={item.id} onShow={pick} plays={player.phrase === null ? null : Number(player.phrase)} onPlay={playItem} onSend={sends ? sendItem : null} sent={sent && { id: Number(sent.id), done: sent.failed ? "failed" : sent.done }} onRemove={busy ? removeItem : null} steps={steps} noun={busy ? "preset" : "example"} />
-        {!busy && <p className="hint">These are examples. Drop your own presets anywhere on the page.</p>}
+        <Steps at={step}>
+          {step === 1 ? (made.length > 0 ? "You can already play the ones that are done." : "The first ones are on their way.")
+            : step === 3 ? <>Drag the pack from your downloads onto FSVR. <button type="button" className="link" onClick={() => setGuide(true)}>Show me</button></>
+            : step === 2 ? (made.length > 0 ? "Pick a preset and play the keys, or press the space bar. Then download them all as one pack." : "None of these could be converted. Add some others.")
+            : null}
+        </Steps>
+        {step === 0 && <Start quick={quick} onQuick={setQuick} onFiles={() => files.current!.click()} onFolder={() => folder.current!.click()} onClose={busy ? () => setAdding(false) : null} />}
+        {!busy && <h2 className="hint">Examples to try</h2>}
+        <Results items={listed} shown={item.id} onShow={pick} plays={sound.phrase === null ? null : Number(sound.phrase)} onPlay={playItem} onSend={sends ? sendItem : null} sent={sent && { id: Number(sent.id), done: sent.failed ? "failed" : sent.done }} onRemove={busy ? removeItem : null} steps={steps} noun={busy ? "preset" : "example"} />
         {busy && (
           <form className="pack" onSubmit={(event) => { event.preventDefault(); void download(); }}>
             <input id="title" aria-label="Pack name" value={title} placeholder={DEFAULT_TITLE} maxLength={60} onChange={({ target }) => setTitle(target.value)} />
@@ -249,8 +249,8 @@ export function App(): ReactNode {
           name={name} waits={waits} number={listed.indexOf(item) + 1} part={own} partAt={part}
           lit={{ play: playing, search: link === "searching", perform: own !== null, effect: (done?.effects ?? []).some(({ place }) => place !== "dropped"), voice: used.length > 1 }}
           onPlay={space.current}
-          knobs={knobs} onTurn={turn}
-          onSearch={link === "none here" || link === "searching" ? null : hardware.connect}
+          knobs={sound.knobs} onTurn={sound.turn}
+          onSearch={link === "none here" || link === "searching" ? null : () => hardware.connect()}
           onSend={sendThis}
           onPart={used.length > 1 ? (by) => setPart(used[(used.indexOf(part) + by + used.length) % used.length]!) : null}
           onValue={(by) => steps.current?.(by)}
@@ -260,19 +260,29 @@ export function App(): ReactNode {
             <h2>{name}</h2>
             <p>{[categoryOf(item), designerOf(item)].filter(Boolean).join(", ")}</p>
           </div>
-          {done ? <p className={`match ${done.grade}`}><b>{done.grade === "close" ? "Close" : "Approximate"}</b>{apartOf(done).toFixed(1)} dB from FM8</p> : <p className="match"><b>{waits}</b></p>}
+          {done ? <p className={`match ${done.grade}`}><b>{done.grade === "close" ? "Close" : "Approximate"}</b>{apartText(done) && `${apartText(done)} from FM8`}</p> : <p className="match"><b>{waits}</b></p>}
           <label className="volume" title="Volume"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8zM12.5 7a4 4 0 0 1 0 6M14.5 4.5a7.5 7.5 0 0 1 0 11" /></svg><input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={player.volume} onChange={({ target }) => player.setVolume(Number(target.value))} /></label>
           <PlayButton name={name} on={playing} onToggle={space.current} text="Play" />
           {sends && <button type="button" className="key" id="send" disabled={!sendThis} onClick={() => sendThis!()}>Send</button>}
         </header>
         <Keys play={done ? playKey : null} listen={player.listen} />
         {player.failed && <p className="notice" role="status">{player.failed}</p>}
-        <Details name={nameOf(drawn)} view={view} stale={!fresh} made={drawn.state === "done" ? drawn.made : null} part={part} onPart={setPart} live={player.sounds ? player.live : null} listen={player.listen} />
+        <Details name={nameOf(drawn)} view={view} stale={!fresh} made={drawn.state === "done" ? drawn.made : null} part={part} onPart={setPart} live={player.sounds} listen={player.listen} />
         <UnitBar hardware={hardware} />
       </div>
       <Guide open={guide} onClose={() => setGuide(false)} />
     </div>
   );
+}
+
+const playable = new WeakMap<object, Playable>();
+/** The same one each time, for as long as the preset is as it is. */
+function playableOf(item: Item): Playable | null {
+  if (item.state !== "done") return null;
+  const { id, made } = item;
+  const own = playable.get(made) ?? { id: String(id), name: nameOf(item), fs1: made.fs1, category: item.info?.category ?? null };
+  playable.set(made, own);
+  return own;
 }
 
 /** What is shown of the list, the newest conversion until somebody picks one. Its drawings take a moment: until then those of the one before stay, `drawn`. */

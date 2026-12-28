@@ -8,11 +8,7 @@ import { colourOf } from "./colours";
 import { Difference, Envelope, Loudness, Spectrum } from "./Curves";
 import { Matrix } from "./Fm8Panel";
 import { Algorithm } from "./Fs1rPanel";
-import { Ridges, type RidgeColours } from "./Ridges";
 import type { Player } from "./usePlayer";
-
-const ORANGE: RidgeColours = { near: "#ffb35c", far: "#6b3d1c", ground: "#17191a" };
-const GREEN: RidgeColours = { near: "#9af7be", far: "#1f5a43", ground: "#141a1b" };
 
 interface DetailsProps {
   name: string;
@@ -22,7 +18,8 @@ interface DetailsProps {
   made: ConvertedPreset | null;
   part: number;
   onPart: (part: number) => void;
-  live: Player["live"] | null;
+  /** Something sounds. */
+  live: boolean;
   listen: Player["listen"];
 }
 
@@ -45,8 +42,6 @@ export function Details({ name, view, stale, made, part, onPart, live, listen }:
       )}>
         {own ? <LiveAlgorithm view={own} part={part} plays={plays} listen={live ? listen : null} /> : <p className="none">Not converted yet</p>}
       </Tile>
-      <Tile title="FM8 over time" className="half low"><Ridges rows={view.spectra.fm8} colours={ORANGE} label={`Spectrum of ${name} on FM8 over time`} /></Tile>
-      <Tile title={live ? "FS1R, playing" : "FS1R over time"} className="half low"><Ridges rows={view.spectra.fs1r} live={live} colours={GREEN} label={`Spectrum of ${name} on the FS1R over time`} /></Tile>
       <Tile title="Loudness" className="half low" aside={both}><Loudness curves={view.curves} /></Tile>
       <Tile title="Difference" className="half low" aside={<span className="legend"><i className="fm8-ink">FM8 has more</i><i className="fs1r-ink">FS1R has more</i></span>}><Difference spectra={view.spectra} offset={view.offset} /></Tile>
       {made && <Tile title="What differs" className="whole text"><Notes made={made} sequence={view.fs1r?.sequence ?? false} /></Tile>}

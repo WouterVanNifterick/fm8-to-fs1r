@@ -57,7 +57,7 @@ export interface View {
 export interface Look {
   fm8: number[];
   fs1r: number[];
-  apart: number;
+  apart: number | null;
 }
 
 const ROWS = 30;
@@ -154,7 +154,16 @@ export function lookOf(engine: Fs1r, preset: Fm8Preset, fs1: Uint8Array): Look {
   const [before, after] = [fm8Bands(preset), fs1rBands(engine, fs1)];
   const tops = topsOf(before);
   const every = (values: number[]): number[] => values.filter((_, i) => i % 2 === 0).map(Math.round);
-  return { fm8: every(curvesOf(before, 1, tops).bands), fs1r: every(curvesOf(after, gainOf(before, after), tops).bands), apart: distanceDb([before], [after]) };
+  return { fm8: every(curvesOf(before, 1, tops).bands), fs1r: every(curvesOf(after, gainOf(before, after), tops).bands), apart: apartOf(before, after) };
+}
+/** A click or a closed hi-hat is over before the measure has enough moments of it: then only those it sounds in count. */
+function apartOf(before: readonly Float64Array[], after: readonly Float64Array[]): number | null {
+  const whole = distanceDb([before], [after]);
+  if (Number.isFinite(whole)) return whole;
+  const levels = before.map(sum);
+  const sounds = 1 + levels.findLastIndex((level) => level > Math.max(...levels) * 1e-3);
+  const short = distanceDb([before.slice(0, sounds)], [after.slice(0, sounds)]);
+  return Number.isFinite(short) ? short : null;
 }
 const gainOf = (before: readonly Float64Array[], after: readonly Float64Array[]): number => before.reduce((all, row) => all + sum(row), 0) / Math.max(1e-20, after.reduce((all, row) => all + sum(row), 0));
 

@@ -30,12 +30,12 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         </section>
         <section>
           <h3>Play it here</h3>
-          <p>Converted patches play in the page itself, with the FS1R sound of FSVR. Click the keys, or use your computer keyboard: A to L are the white keys, the row above has the black ones, and Z and X go an octave down or up. Click <b>Connect MIDI</b> to use a MIDI keyboard. The space bar plays a phrase that suits the sound.</p>
+          <p>Converted patches play in the page itself, with the FS1R sound of FSVR. Click the keys, or use your computer keyboard: A to L are the white keys, the row above has the black ones, and Z and X go an octave down or up. A MIDI keyboard works too, once you allow MIDI in the browser. The space bar plays a phrase that suits the sound.</p>
           <p>The knobs on the FS1R's front work while you play, and so do those of a real FS1R with the converted patch: FM makes it brighter or darker, Formant moves noise and formants where a patch has them. Turning them here doesn't change the patch you download.</p>
         </section>
         <section>
           <h3>Play it on a real FS1R</h3>
-          <p>Connect the FS1R's MIDI IN and MIDI OUT to your computer and click <b>Connect MIDI</b>. The page finds the port. Every row in the list has a <b>Send</b> button when you point at it. With <b>Send on select</b> on, each patch you select goes to the FS1R, and so does what you play on your MIDI keyboard. Program changes from the keyboard are left out, so the patch stays.</p>
+          <p>Connect the FS1R's MIDI IN and MIDI OUT to your computer. The page looks for it when it opens and plays on it when it is there. <b>This page</b> at the bottom switches back to the sound of the page. The first time you play a patch it is sent, which takes a moment. Until it has arrived, you hear the page. Every row in the list has a <b>Send</b> button when you point at it. With <b>Send on select</b> on, each patch you select is sent at once. Program changes from your keyboard are left out, so the patch stays.</p>
           <p>A sent patch replaces the one you are playing or editing on the FS1R. Nothing stored in its memory changes. To keep the patch, store it on the FS1R.</p>
           <p>This needs Chrome, Edge or Firefox. On Windows, close other programs that use the same MIDI port.</p>
           <p>You can also send them with FSVR. Load a preset there, choose <b>Save &gt; Export to FS1R SysEx</b>, and send that file with a SysEx program such as MIDI-OX or SysEx Librarian.</p>

@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { phraseOf } from "../core/phrase";
-import type { Ridges } from "../core/view";
 import { turned, type Knob } from "../engine/knobs";
 import { Live } from "../engine/live";
 import type { FromWorklet } from "../engine/live.worklet";
@@ -18,20 +17,18 @@ export interface Player {
   setVolume(value: number): void;
   /** Gets a patch ready to play. */
   load(fs1: Uint8Array | null): void;
-  /** Plays a phrase on a patch, or stops it. */
-  toggle(id: string, fs1: Uint8Array, category: string | null): void;
+  /** Plays a phrase on a patch. */
+  start(id: string, fs1: Uint8Array, category: string | null): void;
+  stop(): void;
   /** A MIDI message for the patch that is loaded. */
   play(message: readonly number[]): void;
   turn(knob: Knob, value: number): void;
-  /** Tells of the keys of a phrase and of the operators' levels. */
+  /** Tells of the keys that go down and up, whatever plays them, and of the operators' levels. */
   listen(hear: (message: FromWorklet) => void): () => void;
-  /** The last moments of what sounds, the newest first, as the drawings take them. */
-  live(): Ridges;
+  /** Has a key shown as down or up. */
+  light(key: number, on: boolean): void;
 }
 
-const [ROWS, BANDS, EVERY_MS, DOWN_DB] = [30, 98, 45, 54];
-const EDGES = Float64Array.from({ length: BANDS + 1 }, (_, i) => 50 * 2 ** (i / 12));
-const START = { at: 0, peak: -70 };
 const kept = (): number => { try { return Number(localStorage.getItem("volume") ?? 0.8); } catch { return 0.8; } };
 
 export function usePlayer(): Player {
@@ -41,7 +38,6 @@ export function usePlayer(): Player {
   const [volume, setLevel] = useState(kept);
   const own = useRef({ starting: null as Promise<Live> | null, live: null as Live | null, wanted: null as Uint8Array | null, loaded: null as Uint8Array | null, volume, asked: 0 });
   const heard = useRef(new Set<(message: FromWorklet) => void>());
-  const rows = useRef<{ at: number; peak: number; list: Ridges }>({ ...START, list: [] });
 
   /** The engine with the wanted patch in it. */
   const ready = useCallback(async (): Promise<Live> => {
@@ -49,10 +45,7 @@ export function usePlayer(): Player {
     state.starting ??= Live.start().then((live) => {
       live.setVolume(state.volume);
       live.onMessage = (message) => {
-        if ("levels" in message) {
-          if (!message.levels) rows.current = { ...START, list: Array.from({ length: ROWS }, () => new Array<number>(BANDS).fill(0)) };
-          setSounds(message.levels !== null);
-        }
+        if ("levels" in message) setSounds(message.levels !== null);
         if ("ended" in message && message.ended === state.asked) setPhrase(null);
         for (const hear of heard.current) hear(message);
       };
@@ -88,16 +81,17 @@ export function usePlayer(): Player {
     own.current.wanted = fs1;
     if (own.current.live) ready().catch(() => {});
   }, [ready]);
-  const toggle = useCallback((id: string, fs1: Uint8Array, category: string | null) => {
+  const stop = useCallback(() => {
+    own.current.asked++;
+    own.current.live?.phrase(null);
+    setPhrase(null);
+  }, []);
+  const start = useCallback((id: string, fs1: Uint8Array, category: string | null) => {
     const asked = ++own.current.asked;
-    if (phrase === id) {
-      own.current.live?.phrase(null);
-      return setPhrase(null);
-    }
     own.current.wanted = fs1;
     setPhrase(id);
     ready().then((live) => { if (own.current.asked === asked) live.phrase(phraseOf(category), asked); }).catch(() => setPhrase(null));
-  }, [phrase, ready]);
+  }, [ready]);
   const play = useCallback((message: readonly number[]) => {
     const { live } = own.current;
     if (live && own.current.loaded === own.current.wanted) live.play(message);
@@ -114,27 +108,8 @@ export function usePlayer(): Player {
     return () => void heard.current.delete(hear);
   }, []);
 
-  const live = useCallback((): Ridges => {
-    const now = performance.now();
-    const { analyser } = own.current.live ?? {};
-    const mine = rows.current;
-    if (analyser && now - mine.at > EVERY_MS) {
-      mine.at = now;
-      const bins = new Float32Array(analyser.frequencyBinCount);
-      analyser.getFloatFrequencyData(bins);
-      const width = analyser.context.sampleRate / analyser.fftSize;
-      const levels = Array.from({ length: BANDS }, (_, band) => {
-        let most = -200;
-        for (let k = Math.max(1, Math.round(EDGES[band]! / width)); k <= Math.max(1, Math.round(EDGES[band + 1]! / width)); k++) most = Math.max(most, bins[k] ?? -200);
-        // The drawings weigh a sound as the ear does; most of that is less low end.
-        return most + 9 * Math.min(0, Math.log2(EDGES[band]! / 400));
-      });
-      mine.peak = Math.max(mine.peak, ...levels);
-      mine.list = [levels.map((level) => 255 * Math.max(0, 1 + (level - mine.peak) / DOWN_DB)), ...mine.list.slice(0, ROWS - 1)];
-    }
-    return mine.list;
-  }, []);
-  return useMemo(() => ({ phrase, sounds, failed, volume, setVolume, load, toggle, play, turn, listen, live }), [phrase, sounds, failed, volume, setVolume, load, toggle, play, turn, listen, live]);
+  const light = useCallback((key: number, on: boolean) => { for (const hear of heard.current) hear({ key, on }); }, []);
+  return useMemo(() => ({ phrase, sounds, failed, volume, setVolume, load, start, stop, play, turn, listen, light }), [phrase, sounds, failed, volume, setVolume, load, start, stop, play, turn, listen, light]);
 }
 
 export function PlayButton({ name, on, onToggle, text }: { name: string; on: boolean; onToggle: (() => void) | null; text?: string }): ReactNode {

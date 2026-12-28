@@ -16,14 +16,15 @@ export const nameOf = (item: Item): string => item.info?.name ?? item.name;
 export const categoryOf = (item: Item): string => (item.info?.category ? (CATEGORIES[item.info.category] ?? "") : "");
 export const designerOf = (item: Item): string => item.info?.creators.join(", ") ?? "";
 /** dB from FM8: over all the notes that were compared, or over the one that is drawn. */
-export const apartOf = ({ distance, look }: Extract<Item, { state: "done" }>["made"]): number => distance ?? look.apart;
+export const apartOf = ({ distance, look }: Extract<Item, { state: "done" }>["made"]): number | null => distance ?? look.apart;
+export const apartText = (made: Extract<Item, { state: "done" }>["made"]): string => { const apart = apartOf(made); return apart === null ? "" : `${apart.toFixed(1)} dB`; };
 export const canShow = (item: Item): boolean => item.info !== null && (item.state !== "refused" || item.reason === "stopped");
 
 const SORTS = {
   name: { title: "Name", by: nameOf },
   category: { title: "Category", by: categoryOf },
   designer: { title: "Designer", by: designerOf },
-  match: { title: "Match", by: (item: Item) => (item.state === "done" ? apartOf(item.made).toFixed(2) : item.state === "converting" ? "1000" : item.state === "waiting" ? "1001" : "1002") },
+  match: { title: "Match", by: (item: Item) => (item.state === "done" ? (apartOf(item.made) ?? 999).toFixed(2) : item.state === "converting" ? "1000" : item.state === "waiting" ? "1001" : "1002") },
 } as const;
 type Sort = keyof typeof SORTS;
 const SHOWS: Readonly<Record<string, (item: Item) => boolean>> = {
@@ -168,7 +169,7 @@ const Row = memo(function Row({ item, shown, onShow, playing, onPlay, done, onSe
       </button>
       <span className="category">{categoryOf(item)}</span>
       <span className="designer">{designerOf(item)}</span>
-      <span className="state">{ready ? <><Thumb look={item.made.look} />{apartOf(item.made).toFixed(1)} dB</> : item.state === "waiting" ? "Waiting" : item.state === "converting" ? `${Math.floor(100 * done)}%` : item.reason === "stopped" ? "Stopped" : "Not converted"}</span>
+      <span className="state">{ready ? <><Thumb look={item.made.look} />{apartText(item.made)}</> : item.state === "waiting" ? "Waiting" : item.state === "converting" ? `${Math.floor(100 * done)}%` : item.reason === "stopped" ? "Stopped" : "Not converted"}</span>
       <span className={sent === null ? "acts" : "acts sent"}>
         {onSend && ready && <button type="button" className="send" aria-label={`Send ${nameOf(item)} to the FS1R`} onClick={() => onSend(item)}>{typeof sent === "number" && sent < 1 && <i style={{ width: `${100 * sent}%` }} />}<span>{sent === null ? "Send" : sent === "failed" ? "Try again" : sent < 1 ? `${Math.floor(100 * sent)}%` : "Sent"}</span></button>}
         {onRemove && <button type="button" className="remove" aria-label={`Remove ${nameOf(item)} from the list`} title="Remove" onClick={() => onRemove(item.id)}><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>}

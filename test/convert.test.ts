@@ -67,6 +67,16 @@ describe("playing live", () => {
   });
 });
 
+describe("lookOf", () => {
+  it("has a distance for a sound that is over at once", () => {
+    const click = route(silent(), [0, 1, 2, 3], "F>Out 80");
+    Object.assign(click.operators.F.envelope, { time: [1, 15, 1], level: [1, 0, 0] });
+    const outcome = convertPreset(engine, { name: "Click", bytes: writeNfm8(click), quick: true });
+    expect(outcome.ok && outcome.look.apart).toBeGreaterThan(0);
+    expect(outcome.ok && outcome.look.apart).toBeLessThan(20);
+  });
+});
+
 describe("viewOf", () => {
   it("draws both sounds at one level, and FM8's alone before it is converted", () => {
     const { curves, fs1r, offset } = viewOf(engine, bell(), first.fs1);

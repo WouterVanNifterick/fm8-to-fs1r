@@ -31,7 +31,7 @@ export class Link {
   private readonly sounding = new Set<number>();
   /** Called for each message that is played. */
   onPlayed: () => void = () => {};
-  /** Takes what is played in the place of the FS1R. */
+  /** Takes what the inputs play in the place of the FS1R. */
   private here: ((message: number[]) => void) | null = null;
 
   constructor(private readonly access: MIDIAccess) {}
@@ -88,7 +88,10 @@ export class Link {
     for (const input of this.playable(unit)) {
       if (id !== "all" && input.id !== id) continue;
       const listener = ({ data }: MIDIMessageEvent): void => {
-        if (data && data.length > 0 && this.play(data)) this.onPlayed();
+        if (!data || data.length === 0) return;
+        const here = this.here && playedOn(data, null);
+        if (here) this.here!(here);
+        if (here || (!this.here && this.play(data))) this.onPlayed();
       };
       input.addEventListener("midimessage", listener);
       input.open().catch(() => {});
@@ -96,21 +99,18 @@ export class Link {
     }
   }
 
-  /** Plays one message on the FS1R, or here. False for one that is not to be played. */
+  /** Plays one message on the FS1R. False for one that is not to be played. */
   play(message: Uint8Array): boolean {
-    const played = playedOn(message, this.here ? null : (this.channel ?? this.unit?.channel ?? null));
-    if (!played) return false;
-    if (this.here) this.here(played);
-    else if (this.unit) {
-      this.sounding.add(played[0]! & 15);
-      void put(this.unit.output, played);
-    }
+    const played = playedOn(message, this.channel ?? this.unit?.channel ?? null);
+    if (!played || !this.unit) return false;
+    this.sounding.add(played[0]! & 15);
+    void put(this.unit.output, played);
     return true;
   }
   /** Changes of parameters, as they are. */
   change(messages: readonly number[][]): void { if (this.unit) for (const message of messages) void put(this.unit.output, message); }
 
-  /** With a function everything played goes to that; without one, to the FS1R. */
+  /** With a function everything the inputs play goes to that; without one, to the FS1R. */
   playHere(here: ((message: number[]) => void) | null): void {
     this.release();
     this.here = here;

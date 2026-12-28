@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EXAMPLES } from "../src/ui/examples";
+import { systemOf } from "../src/ui/Start";
 import { Link } from "../src/midi/link";
 import { answerOf, channelOf, dumpsOf, playedOn } from "../src/midi/messages";
 
@@ -95,7 +96,7 @@ describe("Link", () => {
 });
 
 describe("playing here", () => {
-  it("gives what is played to the page while there is no FS1R, or it is not wanted", () => {
+  it("gives what is played to the page while there is no FS1R, or it is not wanted", async () => {
     const [output, keys, here] = [new Output("out"), new Input("keys"), [] as number[][]];
     const link = setup([output], [keys]);
     link.playHere((message) => here.push(message));
@@ -103,10 +104,14 @@ describe("playing here", () => {
     keys.say(0xc2, 5);
     link.use({ output, input: null, device: 0, channel: 5 } as never);
     keys.say(0x92, 61, 100);
+    // What the page plays itself goes to the FS1R all the same.
+    link.play(Uint8Array.of(0x90, 70, 100));
+    await Promise.resolve();
     link.playHere(null);
     keys.say(0x92, 62, 100);
     expect(here).toEqual([[0x92, 60, 100], [0x92, 61, 100]]);
-    return Promise.resolve().then(() => expect(played(output)).toEqual([[0x95, 62, 100]]));
+    await Promise.resolve();
+    expect(played(output)).toEqual([[0x95, 70, 100], [0xb5, 64, 0], [0xb5, 123, 0], [0x95, 62, 100]]);
   });
 });
 
@@ -124,5 +129,15 @@ describe("messages", () => {
   it("does not take a request for an answer", () => {
     expect(answerOf(Uint8Array.of(0xf0, 0x43, 0x30, 0x5e, 0, 0, 0x10, 0xf7))).toBeNull();
     expect(dumpsOf(Uint8Array.of(0xf0, 1), 0)).toEqual([]);
+  });
+});
+
+describe("systemOf", () => {
+  it("knows where FM8 can be", () => {
+    const of = (userAgent: string, maxTouchPoints = 0) => systemOf({ userAgent, maxTouchPoints });
+    expect(of("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140", 10)).toBe("Windows");
+    expect(of("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605")).toBe("Mac");
+    expect(of("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605", 5)).toBeNull();
+    expect(of("Mozilla/5.0 (Linux; Android 16) Mobile Chrome/140")).toBeNull();
   });
 });

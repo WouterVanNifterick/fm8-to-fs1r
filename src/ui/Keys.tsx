@@ -17,33 +17,49 @@ interface KeysProps {
   listen: Player["listen"];
 }
 
-/** A keyboard for the mouse, a finger or the computer's own keys. It shows what a phrase plays as well. */
+/** A keyboard for the mouse, a finger or the computer's own keys. It shows what a phrase or a MIDI keyboard plays as well. */
 export function Keys({ play, listen }: KeysProps): ReactNode {
   const box = useRef<HTMLDivElement>(null);
   const [octaves, setOctaves] = useState(4);
+  /** Semitones it stands from where it starts out. */
+  const [shift, setShift] = useState(0);
   const [typedFrom, setTypedFrom] = useState(60);
   /** What holds each key down: a pointer or a key of the computer. */
   const held = useRef(new Map<number | string, number>());
   const now = useRef(play);
   now.current = play;
 
-  const show = useCallback((key: number, on: boolean) => box.current?.querySelector(`[data-key="${key}"]`)?.classList.toggle("down", on), []);
+  const from = shift + (octaves < 3 ? 48 : octaves < 5 ? 36 : 24);
+  const last = from + 12 * octaves;
+  const lit = useRef(new Set<number>());
+  const range = useRef({ from, last });
+  range.current = { from, last };
+  const back = useRef(0);
+  const show = useCallback((key: number, on: boolean) => {
+    clearTimeout(back.current);
+    if (on) lit.current.add(key);
+    else lit.current.delete(key);
+    box.current?.querySelector(`[data-key="${key}"]`)?.classList.toggle("down", on);
+    if (lit.current.size === 0) back.current = window.setTimeout(() => setShift(0), 4000);
+    // A larger keyboard reaches further than this one: it moves along.
+    const { from: low, last: high } = range.current;
+    if (on && (key < low || key > high)) setShift((by) => by + 12 * (key < low ? Math.floor((key - low) / 12) : Math.ceil((key - high) / 12)));
+  }, []);
+  useEffect(() => { for (const key of lit.current) box.current!.querySelector(`[data-key="${key}"]`)?.classList.add("down"); }, [from, last]);
   const up = useCallback((by: number | string) => {
     const key = held.current.get(by);
     if (key === undefined) return;
     held.current.delete(by);
     if ([...held.current.values()].includes(key)) return;
     now.current?.([0x80, key, 0]);
-    show(key, false);
-  }, [show]);
+  }, []);
   const down = useCallback((by: number | string, key: number, velocity: number) => {
     if (held.current.get(by) === key) return;
     up(by);
     if (!now.current) return;
     held.current.set(by, key);
     now.current([0x90, key, velocity]);
-    show(key, true);
-  }, [up, show]);
+  }, [up]);
 
   useEffect(() => listen((message) => { if ("key" in message) show(message.key, message.on); }), [listen, show]);
   useEffect(() => {
@@ -77,7 +93,6 @@ export function Keys({ play, listen }: KeysProps): ReactNode {
     // Nearer the front is harder.
     down(event.pointerId, Number(key.dataset.key), Math.round(40 + 87 * Math.min(1, (event.clientY - top) / height)));
   };
-  const from = octaves < 3 ? 48 : octaves < 5 ? 36 : 24;
   const whites = 7 * octaves + 1;
   let white = 0;
   return (

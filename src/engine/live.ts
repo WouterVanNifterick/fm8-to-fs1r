@@ -9,15 +9,12 @@ import type { FromWorklet, ToWorklet } from "./live.worklet";
 import workletUrl from "./live.worklet.ts?worker&url";
 
 export class Live {
-  readonly analyser: AnalyserNode;
   onMessage: (message: FromWorklet) => void = () => {};
   private readonly volume: GainNode;
   private channel = 0;
 
   private constructor(private readonly context: AudioContext, private readonly node: AudioWorkletNode) {
     this.volume = new GainNode(context);
-    this.analyser = new AnalyserNode(context, { fftSize: 4096, smoothingTimeConstant: 0.3 });
-    node.connect(this.analyser);
     node.connect(this.volume).connect(context.destination);
   }
 

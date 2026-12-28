@@ -78,7 +78,8 @@ export function convertPreset(engine: Fs1r, { name, bytes, quick = false, progre
   if (!quick && hasVersions(converted.report)) {
     const found = nearest(engine, read.preset, options, converted, (part) => progress(0.4 + 0.5 * part));
     ({ converted, way } = found);
-    distance = found.measured[way] ?? null;
+    const measured = found.measured[way];
+    distance = Number.isFinite(measured) ? measured! : null;
   }
   progress(0.92);
   const drives = converted.report.effects.some(({ place }) => /^insertion: .*(Overdrive|Distortion|Amp)/.test(place));
