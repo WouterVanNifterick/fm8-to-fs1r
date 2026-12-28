@@ -18,12 +18,6 @@ export type Item = {
 } & ({ state: "waiting" } | { state: "converting"; done: number; since: number } | { state: "done"; made: ConvertedPreset } | { state: "refused"; reason: string });
 type State = Item extends infer T ? (T extends Item ? Omit<T, "id" | "path" | "name" | "bytes" | "quick" | "info"> : never) : never;
 
-export interface Played {
-  left: Float32Array;
-  right: Float32Array;
-  rate: number;
-}
-
 export interface Conversion {
   items: Item[];
   /** The last one that got done. */
@@ -38,8 +32,8 @@ export interface Conversion {
   stop(): void;
   /** Goes on with what was stopped. */
   resume(): void;
-  clear(): void;
-  play(fs1: Uint8Array, category: string | null): Promise<Played>;
+  /** Takes these off the list; what it returns puts them back. */
+  remove(ids: readonly number[]): () => void;
   view(item: Item): Promise<View>;
 }
 
@@ -61,7 +55,7 @@ export function useConversion(): Conversion {
   const [newest, setNewest] = useState<number | null>(null);
   const pool = useRef<Pool>(null);
   pool.current ??= new Pool();
-  /** Reads, draws and plays, so that none of it waits for a conversion to end. */
+  /** Reads and draws, so that none of it waits for a conversion to end. */
   const aside = useRef<Pool>(null);
   aside.current ??= new Pool(1);
   const next = useRef(1);
@@ -111,14 +105,19 @@ export function useConversion(): Conversion {
     setItems((all) => all.map((item) => (ids.has(item.id) ? { id: item.id, path: item.path, name: item.name, bytes: item.bytes, quick: item.quick, info: item.info, state: "waiting" } : item)));
     stopped.forEach(convert);
   }, [items, convert]);
-  const clear = useCallback(() => {
-    // What was stopped still answers; its items are gone by then.
-    pool.current!.stop();
-    aside.current!.stop();
-    setItems([]);
-    setNewest(null);
-  }, []);
-  const play = useCallback((fs1: Uint8Array, category: string | null) => aside.current!.play(fs1, category), []);
+  const remove = useCallback((ids: readonly number[]) => {
+    const own = new Set(ids);
+    const gone = items.filter(({ id }) => own.has(id));
+    pool.current!.forget(own);
+    const rest = items.filter(({ id }) => !own.has(id));
+    run.current = { at: Date.now(), from: rest.reduce((sum, item) => sum + doneOf(item), 0) };
+    setItems((all) => all.filter(({ id }) => !own.has(id)));
+    return () => {
+      const unfinished = gone.filter((item) => !over(item));
+      setItems((all) => [...all, ...gone.map((item): Item => (over(item) ? item : { id: item.id, path: item.path, name: item.name, bytes: item.bytes, quick: item.quick, info: item.info, state: "waiting" }))].sort((a, b) => a.id - b.id));
+      unfinished.forEach(convert);
+    };
+  }, [items, convert]);
   const view = useCallback((item: Item) => aside.current!.view(item.bytes, item.state === "done" ? item.made.fs1 : null), []);
 
   const amount = items.reduce((sum, item) => sum + doneOf(item), 0);
@@ -137,5 +136,5 @@ export function useConversion(): Conversion {
   const { at, from } = run.current;
   const [since, made] = [(Date.now() - at) / 1000, amount - from];
   const secondsLeft = running && since > 8 && made > 0.5 ? ((items.length - amount) * since) / made : null;
-  return { items, newest, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, hurry, stop, resume, clear, play, view };
+  return { items, newest, share: items.length > 0 ? amount / items.length : 0, running, secondsLeft, add, hurry, stop, resume, remove, view };
 }

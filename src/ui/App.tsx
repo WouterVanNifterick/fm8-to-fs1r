@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { filesOfDrop, filesOfInput, presetsOf } from "../core/dropped";
 import { CONVERTED_BY, makePacks } from "../core/pack";
 import type { View } from "../core/view";
+import { turned, type Knob } from "../engine/knobs";
 
 import { coverOf } from "./cover";
 import { Details } from "./Details";
 import { EXAMPLES, exampleView } from "./examples";
 import { FrontPanel } from "./FrontPanel";
 import { Guide, SOURCE } from "./Guide";
+import { isTyping, Keys } from "./Keys";
 import { apartOf, canShow, categoryOf, designerOf, nameOf, Results } from "./Results";
 import { doneOf, useConversion, type Item } from "./useConversion";
 import { PlayButton, usePlayer } from "./usePlayer";
@@ -17,13 +19,15 @@ import { useUnit } from "./useUnit";
 import { UnitBar } from "./UnitBar";
 
 const DEFAULT_TITLE = "My FM8 presets";
+const MIDDLE: Readonly<Record<Knob, number>> = { Attack: 64, Release: 64, Formant: 64, FM: 64 };
 
 export function App(): ReactNode {
   const conversion = useConversion();
   const { items, share, running, secondsLeft, add } = conversion;
-  const player = usePlayer(conversion.play);
+  const player = usePlayer();
   const [title, setTitle] = useState("");
-  const [quick, setQuick] = useState(false);
+  const [quick, setQuick] = useState(() => { try { return localStorage.getItem("quality") === "quick"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("quality", quick ? "quick" : "best"); } catch { /* a browser that keeps nothing */ } }, [quick]);
   const [over, setOver] = useState(false);
   const [guide, setGuide] = useState(false);
   const [notice, setNotice] = useState<ReactNode>(null);
@@ -75,11 +79,13 @@ export function App(): ReactNode {
   const busy = items.length > 0;
   const listed = busy ? items : EXAMPLES;
   const stage = useStage(listed, conversion.newest, conversion.view);
-  const { item, view } = stage;
+  const { item, view, drawn } = stage;
+  const fresh = drawn === item;
   const steps = useRef<(by: number) => void>(null);
-  const [partPicked, setPart] = useState(0);
-  const hardware = useUnit();
-  const { state: link, auto, send } = hardware;
+  const [partPicked, setPicked] = useState({ id: 0, part: 0 });
+  const setPart = (part: number): void => setPicked({ id: item.id, part });
+  const hardware = useUnit(player.play);
+  const { state: link, auto, send, sent } = hardware;
   const sends = link === "ready";
   /** Picked while it was to be sent, and not sent yet: what still converts goes out when it is done. */
   const toSend = useRef<number | null>(null);
@@ -102,6 +108,30 @@ export function App(): ReactNode {
     }, 150);
     return () => clearTimeout(timer);
   });
+  const sendItem = useCallback((one: Item) => {
+    if (one.state !== "done") return;
+    show(one.id);
+    send(String(one.id), nameOf(one), one.made.fs1);
+  }, [show, send]);
+  /** Rows draw again only for what is their own, so what they call stays the same. */
+  const { toggle, load } = player;
+  const toggleNow = useRef(toggle);
+  toggleNow.current = toggle;
+  const playItem = useCallback((one: Item) => {
+    if (one.state !== "done") return;
+    show(one.id);
+    toggleNow.current(String(one.id), one.made.fs1, one.info?.category ?? null);
+  }, [show]);
+  const takeOff = (ids: readonly number[], what: string): void => {
+    const undo = conversion.remove(ids);
+    setNotice(<>{what} <button type="button" className="link" onClick={() => { undo(); setNotice(null); }}>Undo</button></>);
+  };
+  const removeNow = useRef<(id: number, next: number | null) => void>(() => {});
+  removeNow.current = (id, next) => {
+    if (id === item.id && next !== null) show(next);
+    takeOff([id], `Removed ${nameOf(items.find((one) => one.id === id)!)}.`);
+  };
+  const removeItem = useCallback((id: number, next: number | null) => removeNow.current(id, next), []);
   const stopped = items.some((item) => item.state === "refused" && item.reason === "stopped");
   const made = items.filter((item) => item.state === "done");
   const failed = items.filter((item) => item.state === "refused" && item.reason !== "stopped").length;
@@ -130,10 +160,44 @@ export function App(): ReactNode {
   const id = String(item.id);
   const name = nameOf(item);
   const done = item.state === "done" ? item.made : null;
-  const playing = player.heard?.id === id && player.heard.state === "playing";
+  const playing = player.phrase === id;
+  const onUnit = sends && hardware.playsOn === "fs1r";
+  const [knobs, setKnobs] = useState(MIDDLE);
+  useEffect(() => {
+    load(done?.fs1 ?? null);
+    setKnobs(MIDDLE);
+  }, [done, load]);
+  const turn = (knob: Knob, value: number): void => {
+    setKnobs((all) => ({ ...all, [knob]: value }));
+    player.turn(knob, value);
+    if (onUnit) hardware.change(turned(knob, value, hardware.unit!.device));
+  };
+  const playKey = (message: readonly number[]): void => {
+    // What somebody plays stays: the next one to get converted does not take its place.
+    if (item.id > 0) show(item.id);
+    if (onUnit) hardware.play(message);
+    else player.play(message);
+  };
+  const space = useRef<(() => void) | null>(null);
+  space.current = done && (() => toggle(id, done.fs1, item.info?.category ?? null));
+  useEffect(() => {
+    // A button that has the focus keeps its space bar, but for the names in the list.
+    const press = (event: KeyboardEvent): void => {
+      const { target } = event;
+      if (event.code !== "Space" || isTyping(target) || (target instanceof Element && target.closest("button:not(.what), a, label, input"))) return;
+      event.preventDefault();
+      if (event.type === "keydown" && !event.repeat) space.current?.();
+    };
+    addEventListener("keydown", press);
+    addEventListener("keyup", press);
+    return () => {
+      removeEventListener("keydown", press);
+      removeEventListener("keyup", press);
+    };
+  }, []);
   const parts = view.fs1r?.parts ?? [];
-  const part = parts[partPicked] ? partPicked : Math.max(0, parts.findIndex(Boolean));
-  const own = parts[part] ?? null;
+  const part = partPicked.id === drawn.id && parts[partPicked.part] ? partPicked.part : Math.max(0, parts.findIndex(parts.some((one) => one?.drawn) ? (one) => one?.drawn : Boolean));
+  const own = fresh ? (parts[part] ?? null) : null;
   const used = parts.flatMap((one, i) => (one ? [i] : []));
   const waits = item.state === "converting" ? `Converting ${Math.floor(100 * doneOf(item))}%` : item.state === "waiting" ? "Waiting" : item.state === "refused" ? "Stopped" : "";
   const sendThis = sends && done ? () => send(id, name, done.fs1) : null;
@@ -149,16 +213,16 @@ export function App(): ReactNode {
           <span>{!busy ? "Files, folders or a zip" : running ? `${made.length} of ${items.length} done${secondsLeft === null ? "" : `, ${timeOf(secondsLeft)} left`}` : made.length > 0 ? "Ready to download" : "Nothing to download"}</span>
           {running && <i role="progressbar" aria-label="Converted" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ width: `${100 * share}%` }} />}
         </div>
-        <button type="button" className="key main" onClick={() => files.current!.click()}>{busy ? "Add files" : "Choose files"}</button>
-        <button type="button" className="key" onClick={() => folder.current!.click()}>Choose folder</button>
+        <button type="button" className={busy ? "key" : "key main"} onClick={() => files.current!.click()}>{busy ? "Add files" : "Choose files"}</button>
+        <button type="button" className="quiet folder" onClick={() => folder.current!.click()}>{busy ? "Add folder" : "Choose folder"}</button>
         <fieldset>
           <legend>Quality</legend>
           <label title="About half a minute a preset"><input type="radio" name="quality" id="best" checked={!quick} onChange={() => setQuick(false)} /><span>Best</span></label>
           <label title="A few seconds a preset"><input type="radio" name="quality" id="quick" checked={quick} onChange={() => setQuick(true)} /><span>Quick</span></label>
         </fieldset>
         <nav>
-          <button type="button" className="key" onClick={() => setGuide(true)}>Guide</button>
-          <a className="key" href={SOURCE}>Source</a>
+          <button type="button" className="quiet" onClick={() => setGuide(true)}>Guide</button>
+          <a className="quiet" href={SOURCE}>Source</a>
         </nav>
         <input ref={files} type="file" id="files" accept=".nfm8,.zip" multiple hidden onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
         <input ref={folder} type="file" id="folder" multiple hidden {...{ webkitdirectory: "" }} onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
@@ -166,14 +230,16 @@ export function App(): ReactNode {
       </header>
 
       <main className="library" aria-label="Presets">
-        <Results items={listed} shown={item.id} onShow={pick} player={player} steps={steps} noun={busy ? "preset" : "example"} />
+        <Results items={listed} shown={item.id} onShow={pick} plays={player.phrase === null ? null : Number(player.phrase)} onPlay={playItem} onSend={sends ? sendItem : null} sent={sent && { id: Number(sent.id), done: sent.failed ? "failed" : sent.done }} onRemove={busy ? removeItem : null} steps={steps} noun={busy ? "preset" : "example"} />
+        {!busy && <p className="hint">These are examples. Drop your own presets anywhere on the page.</p>}
         {busy && (
           <form className="pack" onSubmit={(event) => { event.preventDefault(); void download(); }}>
             <input id="title" aria-label="Pack name" value={title} placeholder={DEFAULT_TITLE} maxLength={60} onChange={({ target }) => setTitle(target.value)} />
             <button className="key main" disabled={made.length === 0 || packing !== null}>
               {packing !== null ? `Packing ${Math.floor(100 * packing)}%` : running ? `Download ${made.length} so far` : "Download .synpack"}
             </button>
-            {running ? <button type="button" className="key" onClick={conversion.stop}>Stop</button> : <>{stopped && <button type="button" className="key" onClick={conversion.resume}>Continue</button>}<button type="button" className="key" onClick={() => { conversion.clear(); setTitle(""); setNotice(null); }}>Start over</button></>}
+            {running ? <button type="button" className="quiet" onClick={conversion.stop}>Stop</button> : stopped && <button type="button" className="quiet" onClick={conversion.resume}>Continue</button>}
+            <button type="button" className="quiet" id="clear" onClick={() => takeOff(items.map((one) => one.id), `Cleared ${items.length} ${items.length === 1 ? "preset" : "presets"}.`)}>Clear</button>
           </form>
         )}
       </main>
@@ -182,31 +248,35 @@ export function App(): ReactNode {
         <FrontPanel
           name={name} waits={waits} number={listed.indexOf(item) + 1} part={own} partAt={part}
           lit={{ play: playing, search: link === "searching", perform: own !== null, effect: (done?.effects ?? []).some(({ place }) => place !== "dropped"), voice: used.length > 1 }}
-          onPlay={done && (() => player.toggle(id, done.fs1, item.info?.category ?? null))}
+          onPlay={space.current}
+          knobs={knobs} onTurn={turn}
           onSearch={link === "none here" || link === "searching" ? null : hardware.connect}
           onSend={sendThis}
           onPart={used.length > 1 ? (by) => setPart(used[(used.indexOf(part) + by + used.length) % used.length]!) : null}
           onValue={(by) => steps.current?.(by)}
         />
-        <UnitBar hardware={hardware} />
         <header className="about">
           <div>
             <h2>{name}</h2>
             <p>{[categoryOf(item), designerOf(item)].filter(Boolean).join(", ")}</p>
           </div>
           {done ? <p className={`match ${done.grade}`}><b>{done.grade === "close" ? "Close" : "Approximate"}</b>{apartOf(done).toFixed(1)} dB from FM8</p> : <p className="match"><b>{waits}</b></p>}
-          <PlayButton player={player} id={id} name={name} fs1={done?.fs1 ?? null} category={item.info?.category ?? null} text="Play" />
+          <label className="volume" title="Volume"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8zM12.5 7a4 4 0 0 1 0 6M14.5 4.5a7.5 7.5 0 0 1 0 11" /></svg><input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={player.volume} onChange={({ target }) => player.setVolume(Number(target.value))} /></label>
+          <PlayButton name={name} on={playing} onToggle={space.current} text="Play" />
           {sends && <button type="button" className="key" id="send" disabled={!sendThis} onClick={() => sendThis!()}>Send</button>}
         </header>
-        <Details name={name} view={view} made={done} part={part} onPart={setPart} live={playing ? player.live : null} />
+        <Keys play={done ? playKey : null} listen={player.listen} />
+        {player.failed && <p className="notice" role="status">{player.failed}</p>}
+        <Details name={nameOf(drawn)} view={view} stale={!fresh} made={drawn.state === "done" ? drawn.made : null} part={part} onPart={setPart} live={player.sounds ? player.live : null} listen={player.listen} />
+        <UnitBar hardware={hardware} />
       </div>
       <Guide open={guide} onClose={() => setGuide(false)} />
     </div>
   );
 }
 
-/** What is shown of the list, the newest conversion until somebody picks one, and what there is to draw of it. */
-function useStage(items: readonly Item[], newest: number | null, load: (item: Item) => Promise<View>): { item: Item; view: View; show(id: number): void } {
+/** What is shown of the list, the newest conversion until somebody picks one. Its drawings take a moment: until then those of the one before stay, `drawn`. */
+function useStage(items: readonly Item[], newest: number | null, load: (item: Item) => Promise<View>): { item: Item; view: View; drawn: Item; show(id: number): void } {
   const [picked, setPicked] = useState<number | null>(null);
   const [shown, setShown] = useState<{ id: number; key: string; view: View }>({ id: EXAMPLES[0]!.id, key: "", view: exampleView(EXAMPLES[0]!.id) });
   const loading = useRef(false);
@@ -233,9 +303,9 @@ function useStage(items: readonly Item[], newest: number | null, load: (item: It
         again((n) => n + 1);
       });
   });
-  // Until the first of a new list is drawn, the last one stays.
-  const item = [...items, ...EXAMPLES].find(({ id }) => id === shown.id);
-  return item ? { item, view: shown.view, show: setPicked } : { item: EXAMPLES[0]!, view: exampleView(EXAMPLES[0]!.id), show: setPicked };
+  const item = wanted ?? items[0] ?? EXAMPLES[0]!;
+  const drawn = [...items, ...EXAMPLES].find(({ id }) => id === shown.id);
+  return drawn ? { item, view: shown.view, drawn, show: setPicked } : { item, view: exampleView(EXAMPLES[0]!.id), drawn: EXAMPLES[0]!, show: setPicked };
 }
 
 const timeOf = (seconds: number): string => (seconds < 50 ? `${Math.max(5, 5 * Math.ceil(seconds / 5))} s` : seconds < 5400 ? `${Math.ceil(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`);

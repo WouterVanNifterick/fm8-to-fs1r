@@ -6,8 +6,10 @@ import { convertPreset } from "../src/core/convertPreset";
 import { presetsOf } from "../src/core/dropped";
 import { viewOf } from "../src/core/view";
 import { CONVERTED_BY, makePacks, PATCHES_A_PACK } from "../src/core/pack";
+import { readFs1, writeFs1 } from "../src/converter/fs1r/fs1v/fs1";
 import { readZipEntries } from "../src/converter/synp/zip";
 import { Fs1r } from "../src/engine/fs1r";
+import { turned } from "../src/engine/knobs";
 
 import { route, silent } from "./support/presets";
 import { writeNfm8 } from "./support/writeNfm8";
@@ -38,6 +40,30 @@ describe("convertPreset", () => {
   it("gives a reason for what it cannot convert", () => {
     expect(convertPreset(engine, { name: "x", bytes: new TextEncoder().encode("hello world, not a preset"), quick: true })).toMatchObject({ ok: false });
     expect(convertPreset(engine, { name: "x", bytes: writeNfm8(silent()), quick: true })).toMatchObject({ ok: false });
+  });
+});
+
+describe("playing live", () => {
+  const strike = (change: readonly number[][] = []): { sound: Float32Array; levels: Float32Array } => {
+    engine.load(first.fs1);
+    for (const message of [...change, [0x90, 60, 100]]) engine.send(message);
+    const [sound, right] = [new Float32Array(11025), new Float32Array(11025)];
+    // In the audio thread's blocks, which are not the engine's.
+    for (let at = 0; at < sound.length; at += 100) engine.render(sound.subarray(at, at + 100), right.subarray(at, at + 100));
+    return { sound, levels: engine.levels() };
+  };
+  it("sounds, tells the operators' levels and takes the knobs", () => {
+    const { sound, levels } = strike();
+    expect(Math.max(...sound)).toBeGreaterThan(0.01);
+    expect(levels[first.plays[0]!.indexOf("F")]).toBeGreaterThan(-40);
+    expect(strike().sound).toEqual(sound);
+    expect(strike(turned("FM", 0)).sound).not.toEqual(sound);
+    expect(strike(turned("FM", 64)).sound).toEqual(sound);
+    // The assignments to the knobs themselves change nothing at rest.
+    const { patch } = readFs1(first.fs1.slice());
+    for (const voice of patch!.voices) voice.fill(0, 0x40, 0x54);
+    const without = engine.play({ fs1: writeFs1(patch!), events: [{ at: 0, bytes: [0x90, 60, 100] }], samples: 11025, effects: true });
+    expect(without.left).toEqual(engine.play({ fs1: first.fs1, events: [{ at: 0, bytes: [0x90, 60, 100] }], samples: 11025, effects: true }).left);
   });
 });
 

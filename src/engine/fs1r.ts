@@ -28,7 +28,9 @@ interface Exports {
   input_at(bytes: number): number;
   load(rate: number, effects: number): void;
   midi(a: number, b: number, c: number): void;
+  sysex(): void;
   play(samples: number): void;
+  levels_at(): number;
   left_at(): number;
   right_at(): number;
 }
@@ -61,26 +63,55 @@ export class Fs1r {
     return new Fs1r(wasm);
   }
 
-  play({ fs1, events, samples, effects }: PlayRequest): Sound {
+  /** A fresh machine with this performance. */
+  load(fs1: Uint8Array, effects = true): void {
+    this.input(fs1);
+    this.wasm.load(RATE, effects ? 1 : 0);
+  }
+  private input(bytes: ArrayLike<number>): void {
+    // Its address first: the memory can grow and move with it.
+    const at = this.wasm.input_at(bytes.length);
+    new Uint8Array(this.wasm.memory.buffer, at, bytes.length).set(bytes);
+  }
+
+  /** A MIDI message, SysEx too. */
+  send(bytes: readonly number[]): void {
+    if (bytes[0] !== 0xf0) return this.wasm.midi(bytes[0]!, bytes[1] ?? 0, bytes[2] ?? 0);
+    this.input(bytes);
+    this.wasm.sysex();
+  }
+
+  /** Plays on for as long as the two are. */
+  render(left: Float32Array, right: Float32Array): void {
     const { wasm } = this;
-    const at = wasm.input_at(fs1.length);
-    new Uint8Array(wasm.memory.buffer, at, fs1.length).set(fs1);
-    wasm.load(RATE, effects ? 1 : 0);
+    for (let now = 0; now < left.length; ) {
+      const some = Math.min(4096, left.length - now);
+      wasm.play(some);
+      left.set(new Float32Array(wasm.memory.buffer, wasm.left_at(), some), now);
+      right.set(new Float32Array(wasm.memory.buffer, wasm.right_at(), some), now);
+      now += some;
+    }
+  }
+
+  /** Each operator's level on the last note in dB: four parts of eight voiced and eight unvoiced ones. */
+  levels(): Float32Array {
+    const at = this.wasm.levels_at();
+    return new Float32Array(this.wasm.memory.buffer, at, 64).slice();
+  }
+
+  play({ fs1, events, samples, effects }: PlayRequest): Sound {
+    this.load(fs1, effects);
     const left = new Float32Array(samples);
     const right = new Float32Array(samples);
     let now = 0;
     const until = (to: number): void => {
-      while (now < to) {
-        const some = Math.min(4096, to - now);
-        wasm.play(some);
-        left.set(new Float32Array(wasm.memory.buffer, wasm.left_at(), some), now);
-        right.set(new Float32Array(wasm.memory.buffer, wasm.right_at(), some), now);
-        now += some;
-      }
+      if (to <= now) return;
+      this.render(left.subarray(now, to), right.subarray(now, to));
+      now = to;
     };
-    for (const { at: when, bytes } of [...events].sort((a, b) => a.at - b.at)) {
-      until(Math.min(samples, when));
-      wasm.midi(bytes[0]!, bytes[1] ?? 0, bytes[2] ?? 0);
+    for (const { at, bytes } of [...events].sort((a, b) => a.at - b.at)) {
+      until(Math.min(samples, at));
+      this.send(bytes);
     }
     until(samples);
     return { left, right, rate: RATE };

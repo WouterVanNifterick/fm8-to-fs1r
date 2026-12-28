@@ -1,5 +1,5 @@
 // FM8 to FS1R, by Wouter van Nifterick
-// The FS1R for the page's workers: FSVR's engine, one performance and one note at a time.
+// The FS1R for the page's workers: FSVR's engine, for whole notes at once and for playing live.
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -9,6 +9,7 @@ namespace {
 std::unique_ptr<fsvr::Device> device;
 std::vector<uint8_t> input;
 std::vector<float> left, right;
+struct { float operators[4][2][8], parts[4]; } heard;
 }
 
 extern "C" {
@@ -33,6 +34,15 @@ __attribute__((export_name("midi"))) void midi(int a, int b, int c) {
     const uint8_t bytes[3] = {static_cast<uint8_t>(a), static_cast<uint8_t>(b), static_cast<uint8_t>(c)};
     const int kind = a & 0xF0;
     device->sendMidi(bytes, kind == 0xC0 || kind == 0xD0 ? 2 : 3);
+}
+
+// The bytes at `input_at` as one message, for a change of a parameter.
+__attribute__((export_name("sysex"))) void sysex() { device->sendMidi(input.data(), input.size()); }
+
+// The level of every operator in dB, by part, voiced and unvoiced, since the last time.
+__attribute__((export_name("levels_at"))) float* levels_at() {
+    device->levels(heard.operators, heard.parts);
+    return &heard.operators[0][0][0];
 }
 
 // Plays on; the samples are at `left_at` and `right_at` until the next call.

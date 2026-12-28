@@ -94,6 +94,22 @@ describe("Link", () => {
   });
 });
 
+describe("playing here", () => {
+  it("gives what is played to the page while there is no FS1R, or it is not wanted", () => {
+    const [output, keys, here] = [new Output("out"), new Input("keys"), [] as number[][]];
+    const link = setup([output], [keys]);
+    link.playHere((message) => here.push(message));
+    keys.say(0x92, 60, 100);
+    keys.say(0xc2, 5);
+    link.use({ output, input: null, device: 0, channel: 5 } as never);
+    keys.say(0x92, 61, 100);
+    link.playHere(null);
+    keys.say(0x92, 62, 100);
+    expect(here).toEqual([[0x92, 60, 100], [0x92, 61, 100]]);
+    return Promise.resolve().then(() => expect(played(output)).toEqual([[0x95, 62, 100]]));
+  });
+});
+
 describe("messages", () => {
   it("knows the channel a converted patch listens on", () => {
     for (const fs1 of sounds) expect(channelOf(fs1)).toBe(0);

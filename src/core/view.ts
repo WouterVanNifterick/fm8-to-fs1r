@@ -30,6 +30,8 @@ export interface PartView {
   /** Output levels 0 to 99, voiced and unvoiced, the voiced operator's spectral form 0 to 7, and the envelope of the louder of the two. */
   operators: { level: number; noise: number; form: number; envelope: Course }[];
   filter: boolean;
+  /** Plays the note that is drawn: a part can have keys or velocities of its own. */
+  drawn: boolean;
   /** What the FS1R's display shows of a part, 0 to 127; the cutoff only where the filter is on, the shift in semitones. */
   shows: { channel: number; volume: number; cutoff: number | null; pan: number; reverb: number; variation: number; insertion: boolean; shift: number };
 }
@@ -112,7 +114,7 @@ function partView(voice: Uint8Array, performance: Uint8Array, part: number): Par
     const { level, form } = voiced;
     return { level, form, noise: unvoiced.level, envelope: Math.max(level, unvoiced.level) > 0 ? fs1rCourse(level >= unvoiced.level ? voiced : unvoiced) : [] };
   });
-  return { algorithm: algorithm + 1, outputs, feedback, operators, filter, shows: { channel: at(4), volume: at(0x0b), cutoff: filter ? cutoff : null, pan: at(0x0e), reverb: at(0x13), variation: at(0x12), insertion: at(0x14) === 1, shift: at(8) - 24 } };
+  return { algorithm: algorithm + 1, outputs, feedback, operators, filter, drawn: at(0x0f) <= NOTE.pitch && NOTE.pitch <= at(0x10) && at(0x2a) <= NOTE.velocity && NOTE.velocity <= at(0x2b), shows: { channel: at(4), volume: at(0x0b), cutoff: filter ? cutoff : null, pan: at(0x0e), reverb: at(0x13), variation: at(0x12), insertion: at(0x14) === 1, shift: at(8) - 24 } };
 }
 
 function ridges(rows: readonly Float64Array[]): Ridges {

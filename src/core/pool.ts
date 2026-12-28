@@ -43,14 +43,20 @@ export class Pool {
     if (at > 0) this.waiting.unshift(...this.waiting.splice(at, 1));
   }
 
-  /** Comes before what waits. */
-  async play(fs1: Uint8Array, category: string | null): Promise<Extract<Told, { told: "played" }>> {
-    const told = await this.ask({ ask: "play", fs1, category }, { first: true });
-    if (told.told !== "played") throw new Error(told.told === "failed" ? told.reason : "it stopped");
-    return told;
+  /** These are not wanted any more. */
+  forget(keys: ReadonlySet<number>): void {
+    const gone = (job: Job): boolean => job.key !== undefined && keys.has(job.key);
+    this.waiting.splice(0, this.waiting.length, ...this.waiting.filter((job) => !gone(job)));
+    for (const [worker, job] of [...this.busy]) {
+      if (!gone(job)) continue;
+      worker.terminate();
+      this.busy.delete(worker);
+      this.made--;
+    }
+    this.go();
   }
 
-  /** What the page draws of a preset. */
+  /** What the page draws of a preset. Comes before what waits. */
   async view(preset: Uint8Array, fs1: Uint8Array | null): Promise<View> {
     const told = await this.ask({ ask: "view", preset, fs1 }, { first: true });
     if (told.told !== "viewed") throw new Error(told.told === "failed" ? told.reason : "it stopped");

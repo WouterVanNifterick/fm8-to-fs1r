@@ -7,6 +7,7 @@ import type { NiSoundInfo } from "../converter/fm8/container";
 import { creatorsOf, fs1rCategoryOf, tagsOf } from "../converter/fm8/soundInfo";
 import type { Fs1r } from "../engine/fs1r";
 
+import { withKnobs } from "./knobs";
 import { level } from "./level";
 import { hasVersions, nearest, type Converted } from "./nearest";
 import { lookOf, type Look } from "./view";
@@ -81,7 +82,8 @@ export function convertPreset(engine: Fs1r, { name, bytes, quick = false, progre
   }
   progress(0.92);
   const drives = converted.report.effects.some(({ place }) => /^insertion: .*(Overdrive|Distortion|Amp)/.test(place));
-  const { fs1, after } = level(engine, converted.fs1, { bass: category?.code === "Ba", drives });
+  const { fs1: levelled, after } = level(engine, converted.fs1, { bass: category?.code === "Ba", drives });
+  const fs1 = withKnobs(levelled);
   const look = lookOf(engine, read.preset, fs1);
   progress(1);
   const { grade, notes, parts, effects } = converted.report;

@@ -29,8 +29,10 @@ export class Link {
   private from: string | null = "all";
   private readonly heard = new Map<MIDIInput, (event: MIDIMessageEvent) => void>();
   private readonly sounding = new Set<number>();
-  /** Called for each played message that goes on to the FS1R. */
+  /** Called for each message that is played. */
   onPlayed: () => void = () => {};
+  /** Takes what is played in the place of the FS1R. */
+  private here: ((message: number[]) => void) | null = null;
 
   constructor(private readonly access: MIDIAccess) {}
 
@@ -82,15 +84,11 @@ export class Link {
     for (const [input, listener] of this.heard) input.removeEventListener("midimessage", listener);
     this.heard.clear();
     const { unit } = this;
-    if (!unit || id === null) return;
+    if ((!unit && !this.here) || id === null) return;
     for (const input of this.playable(unit)) {
       if (id !== "all" && input.id !== id) continue;
       const listener = ({ data }: MIDIMessageEvent): void => {
-        const played = data && data.length > 0 ? playedOn(data, this.channel ?? unit.channel) : null;
-        if (!played) return;
-        this.sounding.add(played[0]! & 15);
-        void put(unit.output, played);
-        this.onPlayed();
+        if (data && data.length > 0 && this.play(data)) this.onPlayed();
       };
       input.addEventListener("midimessage", listener);
       input.open().catch(() => {});
@@ -98,8 +96,29 @@ export class Link {
     }
   }
 
+  /** Plays one message on the FS1R, or here. False for one that is not to be played. */
+  play(message: Uint8Array): boolean {
+    const played = playedOn(message, this.here ? null : (this.channel ?? this.unit?.channel ?? null));
+    if (!played) return false;
+    if (this.here) this.here(played);
+    else if (this.unit) {
+      this.sounding.add(played[0]! & 15);
+      void put(this.unit.output, played);
+    }
+    return true;
+  }
+  /** Changes of parameters, as they are. */
+  change(messages: readonly number[][]): void { if (this.unit) for (const message of messages) void put(this.unit.output, message); }
+
+  /** With a function everything played goes to that; without one, to the FS1R. */
+  playHere(here: ((message: number[]) => void) | null): void {
+    this.release();
+    this.here = here;
+    this.playFrom(this.from);
+  }
+
   /** The inputs that can be played from: a port that leads back to the FS1R would go round. */
-  playable = (unit: Unit): MIDIInput[] => this.inputs().filter((input) => input !== unit.input && input.name !== unit.output.name);
+  playable = (unit: Unit | null): MIDIInput[] => this.inputs().filter((input) => !unit || (input !== unit.input && input.name !== unit.output.name));
 
   /** Sends a patch to the edit buffers, no faster than the cable. False when a later one came in between. */
   async send(fs1: Uint8Array, progress: (done: number) => void = () => {}): Promise<boolean> {

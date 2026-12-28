@@ -30,8 +30,11 @@ function placesOf({ outputs }: PartView): { x: number; y: number }[] {
   return places;
 }
 
-/** `plays` has the letter of FM8's operator each of the eight plays. */
-export function Algorithm({ part, plays }: { part: PartView; plays: readonly (string | null)[] }): ReactNode {
+/** How far a bar is up for a level in dB. */
+const barOf = (db: number): number => 99 * Math.max(0, Math.min(1, 1 + db / 60));
+
+/** `live` has the operators' levels as they sound, eight voiced and eight unvoiced ones, in dB. `plays` has the letter of FM8's operator each of the eight plays. */
+export function Algorithm({ part, plays, live }: { part: PartView; plays: readonly (string | null)[]; live: ArrayLike<number> | null }): ReactNode {
   const places = placesOf(part);
   const deepest = Math.max(...places.map(({ y }) => y));
   const columns = Math.max(...places.map(({ x }) => x)) + 1;
@@ -53,9 +56,10 @@ export function Algorithm({ part, plays }: { part: PartView; plays: readonly (st
         const [[x1, y1], [x2, y2]] = [at(part.feedback.src), at(part.feedback.dst)];
         return <path className="wire back" d={`M${x1 + WIDE / 2} ${y1 + HIGH + 5}H${x1 + WIDE + 5}V${y2 - 6}H${x2 + WIDE / 2}V${y2}`} />;
       })()}
-      {part.operators.map(({ level, noise }, op) => {
+      {part.operators.map((operator, op) => {
         const [x, y] = at(op);
-        const used = level > 0 || noise > 0;
+        const used = operator.level > 0 || operator.noise > 0;
+        const [level, noise] = live ? [barOf(live[op]!), barOf(live[8 + op]!)] : [operator.level, operator.noise];
         return (
           <g key={op} className={used ? "op on" : "op"} transform={`translate(${x} ${y})`} style={{ "--op": colourOf(plays[op]) } as React.CSSProperties}>
             <rect width={WIDE} height={HIGH} rx={5} />

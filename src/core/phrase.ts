@@ -13,10 +13,9 @@ const LINE: readonly Note[] = [[60, 0, 0.4, 100], [63, 0.4, 0.8, 90], [67, 0.8, 
 
 const BY_CATEGORY: Readonly<Record<string, readonly Note[]>> = { Ba: LOW, Pd: SLOW, St: SLOW, En: SLOW, Vo: SLOW, Fx: SLOW, Se: SHORT, Dr: SHORT, Pc: SHORT, Ld: LINE, Pi: LINE, Rd: LINE, Br: LINE };
 
-export function phraseOf(category: string | null): { events: PlayedEvent[]; seconds: number } {
+export function phraseOf(category: string | null): PlayedEvent[] {
   const notes = (category && BY_CATEGORY[category]) || KEYS;
   const starts = 0.02;
   const at = (seconds: number): number => Math.round((starts + seconds) * RATE);
-  const events = notes.flatMap(([key, from, to, velocity]) => [{ at: at(from), bytes: [0x90, key, velocity] }, { at: at(to), bytes: [0x80, key, 0] }]);
-  return { events, seconds: starts + Math.max(...notes.map(([, , to]) => to)) + 1.5 };
+  return notes.flatMap(([key, from, to, velocity]) => [{ at: at(from), bytes: [0x90, key, velocity] }, { at: at(to), bytes: [0x80, key, 0] }]);
 }

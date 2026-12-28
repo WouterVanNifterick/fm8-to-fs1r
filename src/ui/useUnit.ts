@@ -12,6 +12,8 @@ export interface Hardware {
   /** What can be played from, and which is: an id, "all" or "off". */
   inputs: MIDIInput[];
   from: string;
+  /** What sounds when somebody plays: the hardware, or the page itself. */
+  playsOn: "fs1r" | "page";
   /** Selecting a patch sends it. */
   auto: boolean;
   sent: { name: string; id: string; done: number; failed?: string } | null;
@@ -19,6 +21,10 @@ export interface Hardware {
   played: number;
   connect(): void;
   use(unit: Unit): void;
+  setPlaysOn(where: "fs1r" | "page"): void;
+  /** Plays one message on the hardware. */
+  play(message: readonly number[]): void;
+  change(messages: readonly number[][]): void;
   playFrom(id: string): void;
   setAuto(on: boolean): void;
   send(id: string, name: string, fs1: Uint8Array): void;
@@ -27,13 +33,16 @@ export interface Hardware {
 const kept = (key: string, otherwise: string): string => { try { return localStorage.getItem(key) ?? otherwise; } catch { return otherwise; } };
 const keep = (key: string, value: string): void => { try { localStorage.setItem(key, value); } catch { /* a browser that keeps nothing */ } };
 
-export function useUnit(): Hardware {
+/** `here` plays what comes in where there is no hardware, or none is wanted. */
+export function useUnit(here: (message: number[]) => void): Hardware {
   const link = useRef<Link>(null);
   const [state, setState] = useState<Hardware["state"]>("requestMIDIAccess" in navigator ? "off" : "none here");
   const [units, setUnits] = useState<Unit[]>([]);
   const [unit, setUnit] = useState<Unit | null>(null);
   const [auto, setAutoOn] = useState(() => kept("send on select", "yes") === "yes");
   const [from, setFrom] = useState(() => kept("play from", "all"));
+  const [playsOn, setWhere] = useState<Hardware["playsOn"]>("fs1r");
+  const whereNow = useRef(playsOn);
   const [sent, setSent] = useState<Hardware["sent"]>(null);
   const [played, setPlayed] = useState(0);
   const [, ports] = useState(0);
@@ -47,12 +56,19 @@ export function useUnit(): Hardware {
     own.use(next);
     // An input that is not there now plays as all of them do.
     const id = fromNow.current;
-    const there = id === "off" || id === "all" || (next !== null && own.playable(next).some((input) => input.id === id));
+    const there = id === "off" || id === "all" || own.playable(next).some((input) => input.id === id);
     if (!there) setFrom((fromNow.current = "all"));
+    own.playHere(next && whereNow.current === "fs1r" ? null : here);
     own.playFrom(fromNow.current === "off" ? null : fromNow.current);
     setUnit(next);
     setState(next ? "ready" : "missing");
-  }, []);
+  }, [here]);
+  const setPlaysOn = useCallback((where: Hardware["playsOn"]) => {
+    setWhere((whereNow.current = where));
+    link.current?.playHere(where === "fs1r" && inUse.current ? null : here);
+  }, [here]);
+  const play = useCallback((message: readonly number[]) => void link.current?.play(Uint8Array.from(message)), []);
+  const change = useCallback((messages: readonly number[][]) => link.current?.change(messages), []);
 
   const find = useCallback(async () => {
     if (searching.current) return;
@@ -132,6 +148,6 @@ export function useUnit(): Hardware {
   }, []);
 
   const outputs = link.current?.outputs() ?? [];
-  const inputs = link.current && unit ? link.current.playable(unit) : [];
-  return useMemo(() => ({ state, units, unit, outputs, inputs, from, auto, sent, played, connect: () => void connect(), use: take, playFrom, setAuto, send }), [state, units, unit, outputs.length, inputs.length, from, auto, sent, played, connect, take, playFrom, setAuto, send]);
+  const inputs = link.current && (unit || state === "missing") ? link.current.playable(unit) : [];
+  return useMemo(() => ({ state, units, unit, outputs, inputs, from, auto, playsOn, setPlaysOn, play, change, sent, played, connect: () => void connect(), use: take, playFrom, setAuto, send }), [state, units, unit, outputs.length, inputs.length, from, auto, playsOn, setPlaysOn, play, change, sent, played, connect, take, playFrom, setAuto, send]);
 }
