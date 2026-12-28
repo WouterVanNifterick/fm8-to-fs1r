@@ -108,32 +108,53 @@ fieldset input:focus-visible + span { outline: 2px solid var(--mint); }
 .ask form { display: grid; gap: 8px; padding: 20px; }
 .ask h2 { font-size: 20px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
 .ask div { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
-.find { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+.find { width: min(900px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
 .find form { gap: 12px; padding: 20px 22px; }
+.find section { display: grid; grid-template-columns: minmax(0, 500px) 1fr; gap: 24px; align-items: center; padding: 4px 0; }
+.find section > div { display: grid; gap: 14px; padding: 0; }
+@media (max-width: 800px) { .find section { grid-template-columns: 1fr; gap: 14px; } }
+.find footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .find h2 { font-size: 22px; }
 .find .path { display: grid; gap: 3px; }
 .find .path span { font-size: 14px; font-weight: 700; }
 .find .path input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid #93a5a8; border-radius: 6px; background: #fff; color: inherit; font: 500 13px Consolas, ui-monospace, monospace; text-overflow: ellipsis; }
 .find ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 16px; }
 .find li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; }
-.find li i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; font-style: normal; font-size: 14px; font-weight: 750; }
+.find li i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #d81f5a; color: #fff; font-style: normal; font-size: 14px; font-weight: 750; }
 .find .small { font-size: 13.5px; }
 .find .link { margin-right: auto; }
-.picture { display: block; width: 100%; height: auto; font: 550 11px "Saira Variable", "Segoe UI", sans-serif; }
-.picture .window { fill: #fff; stroke: #8fa1a4; }
-.picture .title { fill: #dfe7e8; }
-.picture .foot { fill: #eef3f3; }
-.picture .cross { stroke: #5d6e71; stroke-width: 1.4; }
-.picture .dots { fill: #a9b8bb; }
-.picture .row rect { fill: #e2e9ea; }
-.picture .folder { fill: #c5d3d5; }
-.picture text { fill: #33464a; }
-.picture .field { fill: #fff; stroke: var(--blue); stroke-width: 2; }
-.picture .pasted { fill: #0b2433; font-weight: 700; }
-.picture .button { fill: var(--blue); }
-.picture .on { fill: #fff; font-weight: 700; text-anchor: middle; }
-.picture .badge circle { fill: var(--blue); stroke: #fff; stroke-width: 2; }
-.picture .badge text { fill: #fff; font-weight: 750; text-anchor: middle; }
+/* The system's own window, in its own font and its own light or dark. */
+.picture { display: block; width: 100%; height: auto; font-size: 12px; font-weight: 400; filter: drop-shadow(0 8px 18px #04181b59); }
+.picture.windows { --bar: #f3f3f3; --face: #fff; --box: #fff; --text: #1b1b1b; --dim: #6a6a6a; --rule: #e3e3e3; --edge: #a9a9a9; --go: #005fb8; --on: #fff; --chosen: #cce4f7; --key: #fdfdfd; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.picture.mac { --face: #fff; --side: #e9e9ec; --text: #242426; --dim: #808085; --rule: #dcdce0; --edge: #b4b4b9; --go: #0a7aff; --on: #fff; --chosen: #d3d3d8; --key: #f1f1f3; --stripe: #f4f5f5; --panel: #f6f6f8; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; font-size: 11.5px; }
+@media (prefers-color-scheme: dark) {
+  .picture.windows { --bar: #202020; --face: #191919; --box: #2d2d2d; --text: #fff; --dim: #a5a5a5; --rule: #333; --edge: #5a5a5a; --go: #60cdff; --on: #000; --chosen: #37424b; --key: #2d2d2d; }
+  .picture.mac { --face: #1e1e1f; --side: #2c2c2f; --text: #ececee; --dim: #98989d; --rule: #3a3a3d; --edge: #58585c; --chosen: #46464b; --key: #3a3a3e; --stripe: #28282a; --panel: #333337; }
+}
+.picture text { fill: var(--text); }
+.picture .dim { fill: var(--dim); }
+.picture .small { font-size: 10.5px; font-weight: 600; }
+.picture .mid { text-anchor: middle; }
+.picture .on { fill: var(--on); }
+.picture .frame { fill: var(--bar); }
+.picture .face { fill: var(--face); }
+.picture .side { fill: var(--side); }
+.picture .stripe { fill: var(--stripe); }
+.picture .box { fill: var(--box); stroke: var(--rule); }
+.picture .button { fill: var(--key); stroke: var(--rule); }
+.picture .chosen { fill: var(--chosen); }
+.picture .go, .picture .blueback { fill: var(--go); stroke: none; }
+.picture .accent { stroke: var(--go); stroke-width: 2; }
+.picture .blue { fill: none; stroke: var(--go); stroke-width: 1.2; stroke-linejoin: round; }
+.picture .line { fill: none; stroke: var(--dim); stroke-width: 1.2; }
+.picture .rule { fill: none; stroke: var(--rule); }
+.picture .edge { fill: none; stroke: var(--edge); }
+.picture .panel { filter: drop-shadow(0 6px 14px #0006); }
+.picture .panel > rect:first-child { fill: var(--panel); stroke: var(--edge); }
+.picture .dimmed { fill: var(--dim); }
+.picture .clear { stroke: var(--panel); stroke-width: 1.4; }
+.picture .badge circle { fill: #d81f5a; stroke: #fff; stroke-width: 2; }
+.picture .badge text { fill: #fff; font: 750 12.5px "Saira Variable", sans-serif; text-anchor: middle; }
 .key.away { background: linear-gradient(#c5504a, #9c2d2a); color: #fff; }
 .key.away:hover:not(:disabled) { background: linear-gradient(#d4605a, #ab3835); }
 

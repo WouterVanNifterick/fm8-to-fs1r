@@ -1,6 +1,8 @@
 // FM8 to FS1R, by Wouter van Nifterick
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { FolderWindow } from "./FolderWindow";
+
 export type System = "Windows" | "Mac";
 export type Place = "factory" | "own";
 
@@ -56,66 +58,29 @@ export function Find({ place, onOpen, onClose }: FindProps): ReactNode {
             <span>{copied ? "Copied for you" : "Copy this first"}</span>
             <input readOnly value={path} aria-label="Location of the folder" onFocus={({ target }) => target.select()} />
           </label>
-          <Picture system={system} path={path} />
-          <ol>
-            <li><i>1</i><span>Click <b>Open window</b> below.</span></li>
-            {system === "Mac" && <li><i>2</i><span>Press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd> to get a field for the location.</span></li>}
-            {system === "Mac"
-              ? <li><i>3</i><span>Press <kbd>⌘</kbd> <kbd>V</kbd> to paste, then <kbd>Return</kbd>.</span></li>
-              : <li><i>2</i><span>Press <kbd>Ctrl</kbd> <kbd>V</kbd> to paste.</span></li>}
-            {system === "Mac"
-              ? <li><i>4</i><span>Click <b>Upload</b>. If the browser asks again, say yes.</span></li>
-              : <li><i>3</i><span>Press <kbd>Enter</kbd> twice. If the browser asks to upload, say yes.</span></li>}
-          </ol>
-          <p className="small">It says upload, but your presets stay on your computer. Can't find the folder? Look for one called Sounds in a folder called FM8, and choose that.</p>
-          <div>
+          <section>
+            <FolderWindow system={system} path={path} />
+            <div>
+              <ol>
+                <li><i>1</i><span>Click <b>Open window</b> below.</span></li>
+                {system === "Mac" && <li><i>2</i><span>Press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd> to get a field for the location.</span></li>}
+                {system === "Mac"
+                  ? <li><i>3</i><span>Press <kbd>⌘</kbd> <kbd>V</kbd> to paste, then <kbd>Return</kbd>.</span></li>
+                  : <li><i>2</i><span>Press <kbd>Ctrl</kbd> <kbd>V</kbd> to paste.</span></li>}
+                {system === "Mac"
+                  ? <li><i>4</i><span>Click <b>Upload</b>. If the browser asks again, say yes.</span></li>
+                  : <li><i>3</i><span>Press <kbd>Enter</kbd> twice. If the browser asks to upload, say yes.</span></li>}
+              </ol>
+              <p className="small">It says upload, but your presets stay on your computer. Can't find the folder? Look for one called Sounds in a folder called FM8, and choose that.</p>
+            </div>
+          </section>
+          <footer>
             <button type="button" className="link" id="system" onClick={() => setSystem(other)}>{other === "Mac" ? "On a Mac?" : "On Windows?"}</button>
             <button type="button" className="key" onClick={onClose}>Cancel</button>
             <button className="key main">Open window</button>
-          </div>
+          </footer>
         </form>
       )}
     </dialog>
   );
 }
-
-/** The window as it will look, with the steps where they happen. */
-function Picture({ system, path }: { system: System; path: string }): ReactNode {
-  const mac = system === "Mac";
-  const end = path.split(/[\\/]/).slice(-3).join(mac ? "/" : "\\");
-  return (
-    <svg className="picture" viewBox="0 0 440 150" role="img" aria-label={mac ? "The window with the location pasted in the middle and Upload at the bottom right" : "The window with the location pasted at the bottom, next to Folder"}>
-      <rect className="window" x="1" y="1" width="438" height="148" rx="8" />
-      <path className="title" d="M1 24V9a8 8 0 0 1 8-8h422a8 8 0 0 1 8 8v15z" />
-      {mac ? <g className="dots"><circle cx="15" cy="12.5" r="4" /><circle cx="28" cy="12.5" r="4" /><circle cx="41" cy="12.5" r="4" /></g> : <path className="cross" d="M418 8l9 9M427 8l-9 9" />}
-      {!mac && <text x="12" y="17">Select folder to upload</text>}
-      {[0, 1, 2].map((row) => (
-        <g key={row} className="row" transform={`translate(0 ${34 + 20 * row})`}>
-          <rect x="14" y="2" width={[58, 44, 52][row]} height="7" rx="3" />
-          <path className="folder" d="M112 1h6l2 2h9v10h-17z" />
-          <rect x="136" y="4" width={[92, 124, 76][row]} height="7" rx="3" />
-        </g>
-      ))}
-      {mac ? (
-        <>
-          <rect className="field" x="70" y="42" width="300" height="34" rx="8" />
-          <text className="pasted" x="84" y="64">{`…/${end}`}</text>
-          <Badge x={70} y={42} n={3} />
-          <rect className="button" x="352" y="118" width="74" height="22" rx="6" /><text className="on" x="389" y="133">Upload</text>
-          <Badge x={352} y={118} n={4} />
-        </>
-      ) : (
-        <>
-          <path className="foot" d="M1 96h438v45a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8z" />
-          <text x="22" y="114">Folder:</text>
-          <rect className="field" x="70" y="101" width="356" height="19" rx="3" />
-          <text className="pasted" x="80" y="115">{`…\\${end}`}</text>
-          <Badge x={70} y={101} n={2} />
-          <rect className="button" x="352" y="125" width="74" height="19" rx="4" /><text className="on" x="389" y="138.5">Upload</text>
-          <Badge x={352} y={127} n={3} />
-        </>
-      )}
-    </svg>
-  );
-}
-const Badge = ({ x, y, n }: { x: number; y: number; n: number }): ReactNode => <g className="badge"><circle cx={x} cy={y} r="9" /><text x={x} y={y + 4.2}>{n}</text></g>;
