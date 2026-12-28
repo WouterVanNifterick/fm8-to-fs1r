@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EXAMPLES } from "../src/ui/examples";
-import { systemOf } from "../src/ui/Start";
+import { systemOf } from "../src/ui/Find";
 import { Link } from "../src/midi/link";
 import { answerOf, channelOf, dumpsOf, playedOn } from "../src/midi/messages";
 

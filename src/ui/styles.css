@@ -108,6 +108,32 @@ fieldset input:focus-visible + span { outline: 2px solid var(--mint); }
 .ask form { display: grid; gap: 8px; padding: 20px; }
 .ask h2 { font-size: 20px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
 .ask div { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; }
+.find { width: min(540px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+.find form { gap: 12px; padding: 20px 22px; }
+.find h2 { font-size: 22px; }
+.find .path { display: grid; gap: 3px; }
+.find .path span { font-size: 14px; font-weight: 700; }
+.find .path input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid #93a5a8; border-radius: 6px; background: #fff; color: inherit; font: 500 13px Consolas, ui-monospace, monospace; text-overflow: ellipsis; }
+.find ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 16px; }
+.find li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; }
+.find li i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; font-style: normal; font-size: 14px; font-weight: 750; }
+.find .small { font-size: 13.5px; }
+.find .link { margin-right: auto; }
+.picture { display: block; width: 100%; height: auto; font: 550 11px "Saira Variable", "Segoe UI", sans-serif; }
+.picture .window { fill: #fff; stroke: #8fa1a4; }
+.picture .title { fill: #dfe7e8; }
+.picture .foot { fill: #eef3f3; }
+.picture .cross { stroke: #5d6e71; stroke-width: 1.4; }
+.picture .dots { fill: #a9b8bb; }
+.picture .row rect { fill: #e2e9ea; }
+.picture .folder { fill: #c5d3d5; }
+.picture text { fill: #33464a; }
+.picture .field { fill: #fff; stroke: var(--blue); stroke-width: 2; }
+.picture .pasted { fill: #0b2433; font-weight: 700; }
+.picture .button { fill: var(--blue); }
+.picture .on { fill: #fff; font-weight: 700; text-anchor: middle; }
+.picture .badge circle { fill: var(--blue); stroke: #fff; stroke-width: 2; }
+.picture .badge text { fill: #fff; font-weight: 750; text-anchor: middle; }
 .key.away { background: linear-gradient(#c5504a, #9c2d2a); color: #fff; }
 .key.away:hover:not(:disabled) { background: linear-gradient(#d4605a, #ab3835); }
 
@@ -214,9 +240,11 @@ fieldset input:focus-visible + span { outline: 2px solid var(--mint); }
 .start { flex: none; display: grid; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #f1f6f6; border: 1px solid #7d9093; }
 .start header { display: flex; align-items: center; gap: 8px; }
 .start h2 { flex: 1; font-size: 19px; font-weight: 750; }
-.start kbd { font: 600 13px "Saira Variable", sans-serif; padding: 1px 6px; border: 1px solid #7d9093; border-bottom-width: 2px; border-radius: 5px; background: #fff; white-space: nowrap; }
+kbd { font: 600 13px "Saira Variable", sans-serif; padding: 1px 6px; border: 1px solid #7d9093; border-bottom-width: 2px; border-radius: 5px; background: #fff; white-space: nowrap; }
 .start .places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.start .places .key { min-height: 46px; font-size: 16px; }
+.start .places .key { display: grid; gap: 0; justify-items: start; min-height: 58px; padding: 6px 14px; line-height: 1.25; }
+.start .places b { font-size: 17px; font-weight: 750; }
+.start .places span { font-size: 13.5px; font-weight: 550; }
 .start .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .start .pick span { font-weight: 550; }
 .start .small { font-size: 13.5px; line-height: 1.35; }

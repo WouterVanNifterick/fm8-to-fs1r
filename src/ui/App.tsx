@@ -7,6 +7,7 @@ import type { View } from "../core/view";
 
 import { Ask, type Question } from "./Ask";
 import { coverOf } from "./cover";
+import { Find, type Place } from "./Find";
 import { Details, type Page } from "./Details";
 import { EXAMPLES, exampleView } from "./examples";
 import { FrontPanel } from "./FrontPanel";
@@ -37,6 +38,7 @@ export function App(): ReactNode {
   const [adding, setAdding] = useState(false);
   /** How many were in the last download. */
   const [downloaded, setDownloaded] = useState(0);
+  const [place, setPlace] = useState<Place | null>(null);
   const [page, setPage] = useState<Page>("sound");
   const [question, setQuestion] = useState<Question | null>(null);
   const [notice, setNotice] = useState<ReactNode>(null);
@@ -240,14 +242,14 @@ export function App(): ReactNode {
           <a className="quiet" href={SOURCE}>Source</a>
         </nav>
         <input ref={files} type="file" id="files" accept=".nfm8,.zip" multiple hidden onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
-        <input ref={folder} type="file" id="folder" multiple hidden {...{ webkitdirectory: "" }} onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
+        <input ref={folder} type="file" id="folder" multiple hidden {...{ webkitdirectory: "" }} onChange={({ target }) => { setPlace(null); void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
         {notice && <p className="notice" role="status">{notice}</p>}
       </header>
 
       <main className="library" aria-label="Presets">
         {over && <div className="drop" role="status"><b>Let go to convert</b><span>Presets, folders or a zip</span></div>}
         <Steps at={step} />
-        {step === 0 && <Start quick={quick} onQuick={setQuick} onFiles={() => files.current!.click()} onFolder={() => folder.current!.click()} onClose={busy ? () => setAdding(false) : null} />}
+        {step === 0 && <Start quick={quick} onQuick={setQuick} onFiles={() => files.current!.click()} onFolder={() => folder.current!.click()} onPlace={setPlace} onClose={busy ? () => setAdding(false) : null} />}
         {busy && !adding && (
           <Progress
             items={items} share={share}
@@ -305,6 +307,7 @@ export function App(): ReactNode {
         <Details page={page} onPage={setPage} name={nameOf(drawn)} view={view} stale={!fresh} made={drawn.state === "done" ? drawn.made : null} part={part} onPart={setPart} live={player.sounds} listen={player.listen} />
         <UnitBar hardware={hardware} />
       </div>
+      <Find place={place} onOpen={() => folder.current!.click()} onClose={() => setPlace(null)} />
       <Ask question={question} onClose={() => setQuestion(null)} />
       <Guide open={guide} onClose={() => setGuide(false)} />
     </div>
