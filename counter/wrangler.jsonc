@@ -1,0 +1,12 @@
+// FM8 to FS1R, by Wouter van Nifterick
+{
+  "name": "fm8-to-fs1r",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": false },
+  "vars": { "SITE": "https://woutervannifterick.github.io" },
+  "d1_databases": [{ "binding": "DB", "database_name": "fm8-to-fs1r", "database_id": "00000000-0000-0000-0000-000000000000" }]
+}

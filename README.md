@@ -46,6 +46,9 @@ bash tools/publish.sh   # tests, builds and publishes the page
 `src/converter` is generated from a larger project, so a change made there by hand is lost at the next update.
 Open an issue for it instead. The page, `src/core`, `src/own` and `src/engine` are written here.
 
+`counter/` counts visits, conversions and downloads as totals a day, on a Cloudflare Worker of our own. `tools/counter.sh`
+puts it online; its address goes in `.env`.
+
 `src/engine/fs1r.wasm` is built from FSVR at the commit in `engine/FSVR_COMMIT`, plus `engine/player.cpp`:
 
 ```

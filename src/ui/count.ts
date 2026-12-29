@@ -1,21 +1,10 @@
 // FM8 to FS1R, by Wouter van Nifterick
-/** Counts visits, conversions and downloads at GoatCounter: how many, and nothing of the presets. */
+/** Tells our counter (`counter/`) of a visit, a conversion or a download: how many presets, and nothing else of them. */
 
-const SITE = (import.meta.env.VITE_GOATCOUNTER ?? "").trim();
-export const COUNTS = SITE !== "";
+const COUNTER = (import.meta.env.VITE_COUNTER ?? "").trim();
+export const COUNTS = COUNTER !== "";
 
-const SIZES = [1, 10, 50, 200, 1000];
-/** A number as the range it is in: GoatCounter counts events and adds nothing up. */
-export function rangeOf(amount: number): string {
-  const at = SIZES.findIndex((size) => amount <= size);
-  return at === 0 ? "1" : at < 0 ? `over ${SIZES.at(-1)}` : `${SIZES[at - 1]! + 1} to ${SIZES[at]}`;
-}
-
-/** The address that counts a visit, or with `event` something that was done. */
-export function addressOf(site: string, { event, referrer = "", width }: { event?: string; referrer?: string; width: number }): string {
-  const what: Record<string, string> = event ? { p: event, t: event, e: "true" } : { p: "/", t: "FM8 to FS1R", ...(referrer && { r: referrer }) };
-  return `https://${site}.goatcounter.com/count?${new URLSearchParams({ ...what, s: String(width), rnd: Math.random().toString(36).slice(2, 7) })}`;
-}
+export type Count = { what: "visit"; from?: string } | { what: "converted" | "downloaded"; presets: number };
 
 /** Whoever opens the page with #not-me once is left out in that browser from then on. */
 function leftOut(): boolean {
@@ -28,9 +17,17 @@ function leftOut(): boolean {
   }
 }
 
-export function count(event?: string): void {
+export function count(one: Count): void {
   if (!COUNTS || leftOut()) return;
-  const address = addressOf(SITE, { event, referrer: document.referrer, width: screen.width });
-  // A blocker or no network: then it isn't counted.
-  try { if (!navigator.sendBeacon(address)) new Image().src = address; } catch { /* nothing to do */ }
+  // As plain text the browser sends it at once, without asking the counter first. No network: then it isn't counted.
+  void fetch(`${COUNTER}/add`, { method: "POST", body: JSON.stringify(one), headers: { "content-type": "text/plain" }, credentials: "omit", referrerPolicy: "no-referrer", keepalive: true }).catch(() => {});
+}
+
+/** A visit: once for as long as the tab is open, however often the page is loaded again in it. */
+export function countVisit(): void {
+  try {
+    if (sessionStorage.getItem("counted")) return;
+    sessionStorage.setItem("counted", "yes");
+  } catch { /* counted each time then */ }
+  count({ what: "visit", ...(document.referrer && { from: document.referrer }) });
 }

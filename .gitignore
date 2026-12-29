@@ -1,6 +1,9 @@
 node_modules/
 dist/
 engine/build/
+.wrangler/
+counter/.key
+counter/.dev.vars
 # Presets and packs are their makers': none belongs here.
 *.nfm8
 *.synpack

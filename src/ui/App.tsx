@@ -18,7 +18,7 @@ import { apartText, canShow, categoryOf, designerOf, nameOf, Results } from "./R
 import { Start, Steps } from "./Start";
 import { doneOf, useConversion, type Item } from "./useConversion";
 import { PlayButton, usePlayer } from "./usePlayer";
-import { count, rangeOf } from "./count";
+import { count, countVisit } from "./count";
 import { useSound, type Playable } from "./useSound";
 import { useUnit } from "./useUnit";
 import { UnitBar } from "./UnitBar";
@@ -168,7 +168,7 @@ export function App(): ReactNode {
         setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
       }
       setDownloaded(made.length);
-      count(`downloaded ${rangeOf(made.length)}`);
+      count({ what: "downloaded", presets: made.length });
     } catch (error) {
       setNotice(`Couldn't make the pack: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
@@ -179,13 +179,13 @@ export function App(): ReactNode {
   const percent = Math.floor(100 * share);
   // A long run is left alone: its tab tells how it goes.
   useEffect(() => { document.title = running ? `${percent}% FM8 to FS1R` : made.length > 0 ? "Done: FM8 to FS1R" : "FM8 to FS1R"; }, [running, percent, made.length > 0]);
-  useEffect(() => count(), []);
+  useEffect(countVisit, []);
   const counted = useRef(new WeakSet<object>());
   useEffect(() => {
     if (running) return;
     const fresh = made.filter((item) => !counted.current.has(item.made));
     for (const item of fresh) counted.current.add(item.made);
-    if (fresh.length > 0) count(`converted ${rangeOf(fresh.length)}`);
+    if (fresh.length > 0) count({ what: "converted", presets: fresh.length });
   }, [running]);
   const unsaved = made.length > 0 && downloaded < made.length;
   useEffect(() => {

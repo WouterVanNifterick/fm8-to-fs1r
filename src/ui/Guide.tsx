@@ -72,7 +72,7 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         <section>
           <h3>Your files</h3>
           <p>The conversion runs on your own computer, in the browser. No presets are uploaded.</p>
-          {COUNTS && <p>Visits, conversions and downloads are counted with <a href="https://www.goatcounter.com">GoatCounter</a>, without cookies. It only gets how many presets, not their names.</p>}
+          {COUNTS && <p>This page counts visits, and how many presets are converted and downloaded, as a total for each day. It also keeps the names of the sites visitors come from. It stores nothing about you or your presets, and uses no cookies.</p>}
         </section>
         <section className="small">
           <h3>About</h3>
