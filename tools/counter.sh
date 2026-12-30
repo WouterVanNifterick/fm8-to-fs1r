@@ -7,8 +7,9 @@ cd "$(dirname "$0")/../counter"
 export WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true
 wrangler() { npx --yes wrangler@4.177.0 "$@"; }
 if grep -q '"00000000-0000-0000-0000-000000000000"' wrangler.jsonc; then
-  wrangler d1 info fm8-to-fs1r --json > /dev/null 2>&1 || wrangler d1 create fm8-to-fs1r > /dev/null
-  id="$(wrangler d1 info fm8-to-fs1r --json | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>console.log(JSON.parse(s.slice(s.indexOf("{"))).uuid))')"
+  find() { wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>console.log(JSON.parse(s.slice(s.indexOf("["))).find((d)=>d.name==="fm8-to-fs1r")?.uuid??""))'; }
+  id="$(find)"
+  [ -n "$id" ] || { wrangler d1 create fm8-to-fs1r > /dev/null; id="$(find)"; }
   node -e 'const fs=require("fs"),f="wrangler.jsonc";fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace("00000000-0000-0000-0000-000000000000",process.argv[1]))' "$id"
 fi
 wrangler d1 execute fm8-to-fs1r --remote --yes --file schema.sql > /dev/null

@@ -8,5 +8,5 @@
   "send_metrics": false,
   "observability": { "enabled": false },
   "vars": { "SITE": "https://woutervannifterick.github.io" },
-  "d1_databases": [{ "binding": "DB", "database_name": "fm8-to-fs1r", "database_id": "00000000-0000-0000-0000-000000000000" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "fm8-to-fs1r", "database_id": "e745e27a-7afe-4613-a5fa-72d3aff127db" }]
 }
