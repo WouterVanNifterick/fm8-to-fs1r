@@ -1,6 +1,7 @@
 // FM8 to FS1R, by Wouter van Nifterick
 import { memo, useCallback, useDeferredValue, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
+import { kindOf } from "./count";
 import { Thumb } from "./Curves";
 import { doneOf, type Item } from "./useConversion";
 import { PlayButton } from "./usePlayer";
@@ -178,7 +179,8 @@ const Row = memo(function Row({ item, shown, onShow, playing, onPlay, done, onSe
 
 /** The converter's reason, in the words of somebody who only dropped a file. */
 function why(reason: string): string {
-  if (/none of the operators|no operator/.test(reason)) return "An effect for outside sound, or a silent preset.";
-  if (/^not a Native Instruments|not FM8's|no packed preset|no application chunk/.test(reason)) return "Not an FM8 preset.";
+  const kind = kindOf(reason);
+  if (kind === "effect") return "An effect for outside sound, or a silent preset.";
+  if (kind === "not FM8") return "Not an FM8 preset.";
   return reason.charAt(0).toUpperCase() + reason.slice(1);
 }

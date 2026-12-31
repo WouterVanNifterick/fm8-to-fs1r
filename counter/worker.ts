@@ -1,9 +1,10 @@
 // FM8 to FS1R, by Wouter van Nifterick
 /**
- * Counts what the page is used for: a total a day of visits, conversions and downloads, and the sites visitors came from.
- * Nothing about a visitor is kept: no address, no browser, no cookie.
+ * Counts what the page is used for, as totals a day: visits, conversions, downloads, and a few things about each.
+ * Nothing about a visitor is kept: no address, no browser, no cookie. Each thing has a total of its own, so that they
+ * can't be put together again: how many visits came from a country and how many from a Mac, not how many from both.
  *
- *   POST /add      {"what": "visit", "from": "https://…"} or {"what": "converted" | "downloaded", "presets": 12}
+ *   POST /add      one of `Count`
  *   GET  /numbers  the totals, for whoever has the key
  *   GET  /         the page that shows them
  */
@@ -23,14 +24,33 @@ export interface Env {
 }
 export interface Total {
   day: string;
-  what: What;
-  /** The site a visitor came from, or empty. */
+  what: string;
+  /** Which of its kind: a site, a country, a quality. Empty for the whole. */
   source: string;
   times: number;
   presets: number;
 }
-const WHAT = ["visit", "converted", "downloaded"] as const;
-export type What = (typeof WHAT)[number];
+
+/** What the page may tell, and the words it has for it. Nothing else is taken. */
+const WORDS = {
+  /** Which visit of this browser it is. */
+  visits: ["first", "2 to 5", "more"],
+  place: ["factory", "own", "folder", "files", "drop"],
+  quality: ["best", "quick"],
+  why: ["effect", "not FM8", "FM7", "error"],
+  how: ["played", "sent"],
+  answer: ["FS1R", "FSVR", "curious", "other"],
+} as const;
+type Word<K extends keyof typeof WORDS> = (typeof WORDS)[K][number];
+export type Count =
+  | { what: "visit"; from?: string; visits?: Word<"visits"> }
+  | { what: "added"; presets: number; place: Word<"place"> }
+  | { what: "converted"; presets: number; quality?: Word<"quality"> }
+  | { what: "failed"; presets: number; why: Word<"why"> }
+  | { what: "downloaded"; presets: number }
+  | { what: "used"; how: Word<"how"> }
+  | { what: "answer"; answer: Word<"answer"> };
+type Row = Pick<Total, "what" | "source" | "presets">;
 
 /** More than anybody has: a number over it is not from the page. */
 const MOST_PRESETS = 20000;
@@ -53,22 +73,49 @@ async function add(request: Request, env: Env): Promise<Response> {
   const headers = { "access-control-allow-origin": env.SITE };
   if (ROBOT.test(request.headers.get("user-agent") ?? "")) return new Response(null, { status: 204, headers });
   const text = await request.text();
-  const one = text.length > 2000 ? null : read(text, env.SITE);
-  if (!one) return new Response("Not a count", { status: 400, headers });
-  await env.DB.prepare("INSERT INTO totals (day, what, source, times, presets) VALUES (?, ?, ?, 1, ?) ON CONFLICT (day, what, source) DO UPDATE SET times = times + 1, presets = presets + excluded.presets")
-    .bind(DAY.format(new Date()), one.what, one.source, one.presets)
+  const rows = text.length > 2000 ? null : rowsOf(text, request, env.SITE);
+  if (!rows) return new Response("Not a count", { status: 400, headers });
+  const day = DAY.format(new Date());
+  await env.DB.prepare(`INSERT INTO totals (day, what, source, times, presets) VALUES ${rows.map(() => "(?, ?, ?, 1, ?)").join(", ")} ON CONFLICT (day, what, source) DO UPDATE SET times = times + 1, presets = presets + excluded.presets`)
+    .bind(...rows.flatMap(({ what, source, presets }) => [day, what, source, presets]))
     .run();
   return new Response(null, { status: 204, headers });
 }
 
-function read(text: string, own: string): Pick<Total, "what" | "source" | "presets"> | null {
-  let one: { what?: unknown; from?: unknown; presets?: unknown } | null;
+/** The totals one count adds to, or null for what is none. */
+function rowsOf(text: string, request: Request, own: string): Row[] | null {
+  let one: Record<string, unknown> | null;
   try { one = JSON.parse(text); } catch { return null; }
-  const what = WHAT.find((name) => name === one?.what);
-  if (!what) return null;
-  if (what === "visit") return { what, source: siteOf(one!.from, own), presets: 0 };
-  const { presets } = one!;
-  return typeof presets === "number" && Number.isInteger(presets) && presets >= 1 && presets <= MOST_PRESETS ? { what, source: "", presets } : null;
+  if (typeof one !== "object" || one === null) return null;
+  const word = (key: keyof typeof WORDS): string | null => WORDS[key].find((word) => word === one[key]) ?? null;
+  const row = (what: string, source = "", presets = 0): Row => ({ what, source, presets });
+  const presets = typeof one.presets === "number" && Number.isInteger(one.presets) && one.presets >= 1 && one.presets <= MOST_PRESETS ? one.presets : null;
+  const [visits, place, quality, why, how, answer] = [word("visits"), word("place"), word("quality"), word("why"), word("how"), word("answer")];
+  switch (one.what) {
+    case "visit": return [row("visit", siteOf(one.from, own)), row("country", countryOf(request)), row("device", deviceOf(request)), ...(visits ? [row("visits", visits)] : [])];
+    case "added": return presets && place ? [row("place", place, presets), row("batch", batchOf(presets), presets)] : null;
+    case "converted": return presets ? [row("converted", "", presets), ...(quality ? [row("quality", quality, presets)] : [])] : null;
+    case "failed": return presets && why ? [row("failed", why, presets)] : null;
+    case "downloaded": return presets ? [row("downloaded", "", presets)] : null;
+    case "used": return how ? [row("used", how)] : null;
+    case "answer": return answer ? [row("answer", answer)] : null;
+    default: return null;
+  }
+}
+
+const batchOf = (presets: number): string => (presets === 1 ? "1" : presets <= 10 ? "2 to 10" : presets <= 100 ? "11 to 100" : "more than 100");
+
+/** Cloudflare says which country a request came from; the address it knows that by stays there. */
+function countryOf(request: Request): string {
+  const { country } = (request as { cf?: { country?: unknown } }).cf ?? {};
+  return typeof country === "string" && /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : "";
+}
+
+/** The kind of computer, and nothing more of what the browser says of itself. */
+function deviceOf(request: Request): string {
+  const browser = request.headers.get("user-agent") ?? "";
+  if (/Android|iPhone|iPad|Mobile/.test(browser)) return "Phone or tablet";
+  return ["Windows", "Mac", "Linux"].find((name) => browser.includes(name)) ?? "Other";
 }
 
 /** Only the name of the site somebody came from, not the page there. */

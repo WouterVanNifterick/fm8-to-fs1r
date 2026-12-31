@@ -16,9 +16,10 @@ button[aria-pressed=true]{background:#8fe0ab;color:#10231a}button:focus-visible,
 .card{display:grid;gap:10px}svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:#a9babc;font-size:12px}
 .bar{fill:#4dab72}.day:hover .bar{fill:#8fe0ab}.grid{stroke:#3a484b}
 table{border-collapse:collapse;width:100%}td,th{padding:6px 10px 6px 0;text-align:left;border-bottom:1px solid #36444799;font-weight:500}th{color:#a9babc}td+td,th+th{text-align:right;font-variant-numeric:tabular-nums}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pairs .card{align-content:start}.share span:nth-child(3n+2){text-align:right}.share{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.share span:nth-child(3n+2){font-variant-numeric:tabular-nums}.share i{grid-column:1/-1;height:6px;border-radius:3px;background:#1a2224;margin-bottom:8px;overflow:hidden}.share u{display:block;height:100%;border-radius:3px;background:#4dab72}.share small{color:#a9babc;font-size:14px;display:inline-block;width:46px;text-align:right}
 .scroll{max-height:340px;overflow:auto}form{display:flex;flex-wrap:wrap;gap:8px}input{font:inherit;padding:8px 12px;border-radius:7px;border:1px solid #52666a;background:#0f1516;color:inherit;min-width:260px}form button{background:#8fe0ab;color:#10231a}
 #tip{position:fixed;pointer-events:none;background:#0b1011;border:1px solid #4a5b5e;border-radius:7px;padding:5px 10px;font-size:14px;white-space:nowrap}[hidden]{display:none!important}
-@media(max-width:560px){.tile b{font-size:25px}.tile{padding:10px 12px}}
+@media(max-width:700px){.pairs{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.tile b{font-size:25px}.tile{padding:10px 12px}}
 </style></head><body><main id="main"></main><div id="tip" hidden></div>
 <script>
 "use strict";
@@ -70,14 +71,41 @@ function chart(title, list) {
 
 const table = (heads, rows) => make("table", {}, make("thead", {}, make("tr", {}, ...heads.map((h) => make("th", { textContent: h })))), make("tbody", {}, ...rows.map((row) => make("tr", {}, ...row.map((cell) => make("td", { textContent: typeof cell === "number" ? n(cell) : cell }))))));
 
+const LANDS = new Intl.DisplayNames(["en"], { type: "region" });
+/** What each kind of total is called, how it is counted, and its words in order; without words the biggest comes first. */
+const KINDS = [
+  ["Countries", "country", "times", null],
+  ["Devices", "device", "times", null],
+  ["How often people come back", "visits", "times", [["first", "First visit"], ["2 to 5", "2nd to 5th visit"], ["more", "6th visit or later"]]],
+  ["What they do, of all visits", "used", "times", [["played", "Play sounds on the page"], ["sent", "Send a sound to a real FS1R"]]],
+  ["What they will use it for", "answer", "times", [["FS1R", "A real FS1R"], ["FSVR", "FSVR"], ["curious", "Just curious"], ["other", "Something else"]]],
+  ["Presets added from", "place", "presets", [["factory", "FM8's factory folder"], ["own", "Their own FM8 folder"], ["folder", "Another folder"], ["files", "Chosen files"], ["drop", "Dropped on the page"]]],
+  ["Presets added at a time", "batch", "times", [["1", "1"], ["2 to 10", "2 to 10"], ["11 to 100", "11 to 100"], ["more than 100", "More than 100"]]],
+  ["Quality", "quality", "presets", [["best", "Best"], ["quick", "Quick"]]],
+  ["Presets that couldn't be converted", "failed", "presets", [["effect", "Effect for outside sound, or silent"], ["not FM8", "Not an FM8 preset"], ["FM7", "FM7 or SysEx file"], ["error", "Something went wrong"]]],
+];
+function shares([title, what, unit, words], picked) {
+  const sum = new Map();
+  for (const t of picked) if (t.what === what) sum.set(t.source, (sum.get(t.source) ?? 0) + t[unit]);
+  const all = [...sum.values()].reduce((a, b) => a + b, 0);
+  // Of all visits, how many did this: one may do both.
+  const whole = what === "used" ? Math.max(all, picked.reduce((a, t) => a + (t.what === "visit" ? t.times : 0), 0)) : all;
+  const nameOf = (source) => source === "" ? "Unknown" : what === "country" ? LANDS.of(source) : source;
+  const rows = words ? words.map(([word, name]) => [name, sum.get(word) ?? 0]) : [...sum].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([source, value]) => [nameOf(source), value]);
+  const list = rows.flatMap(([name, value]) => [make("span", { textContent: name }), make("span", {}, n(value), make("small", { textContent: Math.round((100 * value) / whole) + "%" })), make("i", {}, (() => { const u = make("u"); u.style.width = (100 * value) / whole + "%"; return u; })())]);
+  return make("section", { className: "card" }, make("h2", { textContent: title }), all ? make("div", { className: "share" }, ...list) : make("p", { className: "quiet", textContent: "Nothing yet." }));
+}
+
 function show() {
   const { today, totals } = data, first = totals[0]?.day ?? today;
   const count = days || Math.max(7, Math.round((Date.parse(today) - Date.parse(first)) / 864e5) + 1);
   const list = Array.from({ length: count }, (_, i) => ({ day: back(today, count - 1 - i), visit: 0, converted: 0, downloaded: 0 }));
-  const byDay = new Map(list.map((d) => [d.day, d])), from = new Map();
+  const byDay = new Map(list.map((d) => [d.day, d])), from = new Map(), picked = [];
   for (const t of totals) {
     const d = byDay.get(t.day);
     if (!d) continue;
+    picked.push(t);
+    if (!(t.what in d)) continue;
     d[t.what] += t.what === "visit" ? t.times : t.presets;
     if (t.what === "visit") from.set(t.source || "Direct or unknown", (from.get(t.source || "Direct or unknown") ?? 0) + t.times);
   }
@@ -90,7 +118,8 @@ function show() {
     make("header", {}, make("div", {}, make("h1", { textContent: "FM8 to FS1R" }), make("p", { textContent: nice(list[0].day) + " to today" })), nav),
     make("section", { className: "tiles" }, ...kinds.map(([what, name]) => make("div", { className: "tile" }, make("b", { textContent: n(all(what)) }), make("span", { textContent: name })))),
     ...kinds.map(([what, name]) => chart(name, list.map((d) => ({ day: d.day, value: d[what] })))),
-    make("section", { className: "card" }, make("h2", { textContent: "Where visitors came from" }), sites.length ? table(["Site", "Visits"], sites) : make("p", { className: "quiet", textContent: "No visits yet." })),
+    make("div", { className: "pairs" }, ...KINDS.map((kind) => shares(kind, picked))),
+    make("section", { className: "card" }, make("h2", { textContent: "Sites visitors came from" }), sites.length ? table(["Site", "Visits"], sites) : make("p", { className: "quiet", textContent: "No visits yet." })),
     make("section", { className: "card" }, make("h2", { textContent: "Day by day" }), used.length ? make("div", { className: "scroll" }, table(["Day", "Visits", "Converted", "Downloaded"], used.map((d) => [nice(d.day), d.visit, d.converted, d.downloaded]))) : make("p", { className: "quiet", textContent: "Nothing yet." })),
   );
 }

@@ -294,6 +294,10 @@ kbd { font: 600 13px "Saira Variable", sans-serif; padding: 1px 6px; border: 1px
 .pack { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pack label { padding-left: 4px; font-weight: 600; }
 .pack input { font: inherit; font-weight: 600; flex: 1 1 150px; height: 40px; padding: 0 14px; border: 1px solid #44565a; border-radius: 7px; background: #f3f7f7; color: inherit; box-shadow: inset 0 2px 4px #44565a50; }
+.purpose { margin: 0; padding: 8px 10px 10px; border-radius: 7px; background: #ffffff80; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px; }
+.purpose h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.purpose div { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.purpose .key { min-height: 34px; padding: 0 11px; font-size: 14px; }
 .browser { flex: 1; min-height: 0; display: flex; flex-direction: column; container: browser / inline-size; --columns: 34px minmax(0, 1.6fr) minmax(76px, .8fr) minmax(0, 1.2fr) 122px; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 8px; }
 .filters input, select { font: inherit; font-weight: 550; height: 36px; padding: 0 8px; border: 1px solid #44565a; border-radius: 7px; background: #f3f7f7; color: var(--ink); max-width: 190px; }

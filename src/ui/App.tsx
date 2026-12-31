@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { filesOfDrop, filesOfInput, presetsOf } from "../core/dropped";
 import { CONVERTED_BY, makePacks } from "../core/pack";
 import type { View } from "../core/view";
+import type { Count } from "../../counter/worker";
 
 import { Ask, type Question } from "./Ask";
 import { coverOf } from "./cover";
@@ -18,7 +19,8 @@ import { apartText, canShow, categoryOf, designerOf, nameOf, Results } from "./R
 import { Start, Steps } from "./Start";
 import { doneOf, useConversion, type Item } from "./useConversion";
 import { PlayButton, usePlayer } from "./usePlayer";
-import { count, countVisit } from "./count";
+import { count, countUse, countVisit, kindOf } from "./count";
+import { Purpose } from "./Purpose";
 import { useSound, type Playable } from "./useSound";
 import { useUnit } from "./useUnit";
 import { UnitBar } from "./UnitBar";
@@ -46,14 +48,18 @@ export function App(): ReactNode {
   const files = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
 
-  const take = useCallback(async (found: ReturnType<typeof filesOfDrop>) => {
+  const take = useCallback(async (found: ReturnType<typeof filesOfDrop>, from: Extract<Count, { what: "added" }>["place"]) => {
     setNotice(null);
     try {
-      const { presets, others, title: from } = await presetsOf(await found);
-      if (from && presets.length > 0) setTitle((now) => now || from);
+      const { presets, others, title: own } = await presetsOf(await found);
+      if (own && presets.length > 0) setTitle((now) => now || own);
       add(presets, quick);
-      if (presets.length > 0) setAdding(false);
+      if (presets.length > 0) {
+        setAdding(false);
+        count({ what: "added", presets: presets.length, place: from });
+      }
       const old = others.filter((name) => /\.(f7p|f7b|f7a|syx)$/i.test(name)).length;
+      if (old > 0) count({ what: "failed", presets: old, why: "FM7" });
       if (presets.length === 0) setNotice(old > 0 ? "FM7 and SysEx files can't be read. Open them in FM8 and save them as .nfm8." : "No FM8 presets found. They end in .nfm8.");
       else if (others.length > 0) setNotice(`Skipped ${others.length} other ${others.length === 1 ? "file" : "files"}: ${others.slice(0, 3).join(", ")}${others.length > 3 ? " and more" : ""}.`);
     } catch (error) {
@@ -74,7 +80,7 @@ export function App(): ReactNode {
       inside = 0;
       setOver(false);
       setGuide(false);
-      void take(filesOfDrop(event.dataTransfer));
+      void take(filesOfDrop(event.dataTransfer), "drop");
     };
     addEventListener("dragenter", enter);
     addEventListener("dragleave", leave);
@@ -185,8 +191,16 @@ export function App(): ReactNode {
     if (running) return;
     const fresh = made.filter((item) => !counted.current.has(item.made));
     for (const item of fresh) counted.current.add(item.made);
-    if (fresh.length > 0) count({ what: "converted", presets: fresh.length });
+    for (const quality of ["best", "quick"] as const) {
+      const presets = fresh.filter((item) => item.quick === (quality === "quick")).length;
+      if (presets > 0) count({ what: "converted", presets, quality });
+    }
+    const refused = items.filter((item) => item.state === "refused" && item.reason !== "stopped" && !counted.current.has(item.bytes));
+    const kinds = refused.map((item) => (counted.current.add(item.bytes), kindOf(item.state === "refused" ? item.reason : "")));
+    for (const why of new Set(kinds)) count({ what: "failed", presets: kinds.filter((kind) => kind === why).length, why });
   }, [running]);
+  useEffect(() => { if (sound.phrase !== null) countUse("played"); }, [sound.phrase]);
+  useEffect(() => { if (sent?.done === 1) countUse("sent"); }, [sent?.done]);
   const unsaved = made.length > 0 && downloaded < made.length;
   useEffect(() => {
     if (!unsaved) return;
@@ -241,8 +255,8 @@ export function App(): ReactNode {
           <button type="button" className="quiet" onClick={() => setGuide(true)}>Guide</button>
           <a className="quiet" href={SOURCE}>Source</a>
         </nav>
-        <input ref={files} type="file" id="files" accept=".nfm8,.zip" multiple hidden onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
-        <input ref={folder} type="file" id="folder" multiple hidden {...{ webkitdirectory: "" }} onChange={({ target }) => { setPlace(null); void take(Promise.resolve(filesOfInput(target.files!))); target.value = ""; }} />
+        <input ref={files} type="file" id="files" accept=".nfm8,.zip" multiple hidden onChange={({ target }) => { void take(Promise.resolve(filesOfInput(target.files!)), "files"); target.value = ""; }} />
+        <input ref={folder} type="file" id="folder" multiple hidden {...{ webkitdirectory: "" }} onChange={({ target }) => { setPlace(null); void take(Promise.resolve(filesOfInput(target.files!)), place ?? "folder"); target.value = ""; }} />
         {notice && <p className="notice" role="status">{notice}</p>}
       </header>
 
@@ -278,6 +292,7 @@ export function App(): ReactNode {
             </button>
           </form>
         )}
+        {busy && !adding && downloaded > 0 && <Purpose />}
       </main>
 
       <div className="patch">

@@ -1,15 +1,16 @@
 // FM8 to FS1R, by Wouter van Nifterick
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CONVERTED_BY } from "../core/pack";
 
 import browser from "./fsvr-browser.webp";
-import { COUNTS } from "./count";
+import { isCounted, leaveOut } from "./count";
 
 export const SOURCE = "https://github.com/WouterVanNifterick/fm8-to-fs1r";
 
 export function Guide({ open, onClose }: { open: boolean; onClose(): void }): ReactNode {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [counted, setCounted] = useState(isCounted);
   useEffect(() => {
     if (open && !dialog.current!.open) dialog.current!.showModal();
     if (!open) dialog.current!.close();
@@ -72,7 +73,19 @@ export function Guide({ open, onClose }: { open: boolean; onClose(): void }): Re
         <section>
           <h3>Your files</h3>
           <p>The conversion runs on your own computer, in the browser. No presets are uploaded.</p>
-          {COUNTS && <p>This page counts visits, and how many presets are converted and downloaded, as a total for each day. It also keeps the names of the sites visitors come from. It stores nothing about you or your presets, and uses no cookies.</p>}
+        </section>
+        <section>
+          <h3>What this page counts</h3>
+          <p>To see how the page is used, it adds these to totals for each day:</p>
+          <ul>
+            <li>Visits, the site and country they come from, and whether it's Windows, a Mac, Linux or a phone</li>
+            <li>Whether it's a first visit, one of the first five, or a later one</li>
+            <li>How many presets are added, converted or downloaded, how many fail, where they come from and the quality</li>
+            <li>Whether sounds are played, or sent to an FS1R</li>
+            <li>Your answer after a download, if you give one</li>
+          </ul>
+          <p>There are no cookies, and your address, your files and their names aren't kept. Your browser remembers how often you came, and only tells which of those three it is.</p>
+          <p>{counted ? <button type="button" className="link" id="leave-out" onClick={() => { leaveOut(); setCounted(false); }}>Don't count me</button> : "You aren't counted in this browser."}</p>
         </section>
         <section className="small">
           <h3>About</h3>
